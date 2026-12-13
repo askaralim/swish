@@ -10,16 +10,12 @@ button,select{color:inherit;font:inherit;border:0;background:none;padding:0;curs
 header,.row,nav,.entry,.score,.sides{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{height:68px}strong{font:italic 1000 30px Arial;letter-spacing:-2px}strong i,.on,.gis{color:#52b7ff}select{font-weight:600;padding:9px;background:#16161a;border-radius:10px}
 small,.muted,footer{color:#aaaab5;font-size:12px}h2{font-size:18px;margin:20px 0 12px}h3{font-size:15px;margin:16px 0 6px}
-.hero{background:linear-gradient(115deg,#11203b 15%,#155ea1 88%);border-radius:20px;position:relative;overflow:hidden;isolation:isolate}
-.hero:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 92% 88%,transparent 0 38px,#ffffff20 39px 40px);z-index:-2}
-.hero>button{width:100%;padding:18px;display:block}.hero img.face{position:absolute;right:-14%;bottom:42px;width:77%;z-index:-1;filter:drop-shadow(-8px 5px 18px #09142c55)}
-.hero img.fallback{width:42%;bottom:64px;right:4%;opacity:.85}.hero h1{font-size:26px;letter-spacing:-1px;line-height:1.06;margin:10px 0;max-width:59%;overflow-wrap:anywhere}
-.hero label{font:bold 11px Arial;letter-spacing:2px;color:#a6d9ff}.hero>button:first-child b{font:bold 38px Arial;letter-spacing:-1.6px}.hero span{font-size:12px;color:#cce6ff}
-.hero .score{display:flex;background:#111a2a;padding:10px 14px;height:44px;font-weight:bold}
+#list .entry:first-child{background:linear-gradient(105deg,#132943,#101014);border-radius:14px;padding:8px}
+#list .entry:first-child .rank{color:#52b7ff}
+.match{display:block;width:100%;padding:12px 14px;background:#16161a;margin:8px 0;border-radius:14px}
+.match.row{display:flex}.match b{font-size:18px}.match small{display:block;margin-top:6px}
+#more{width:100%;text-align:center;padding:10px;color:#52b7ff}
 .score div{display:flex;gap:6px;align-items:center}.logo{width:24px;height:24px;object-fit:contain}
-.strip{display:flex;gap:8px;overflow:auto;scrollbar-width:none;padding:3px 0;scroll-snap-type:x proximity}
-.tile{min-width:max(104px,calc((100% - 16px) / 3));background:#16161a;border-radius:14px;padding:10px;scroll-snap-align:start}.tile .row{gap:3px;font-size:13px}.tile img{width:20px}.tile .row+.row{margin-top:6px}
-.tile b{margin-left:auto}.filters{display:flex;gap:15px;color:#aaaab5;font-size:13px}.filters button{padding:10px 0}
 .entry{border-bottom:1px solid #ffffff18;padding:7px 0;gap:5px}.entry>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:5px 0}
 .info{flex:1;min-width:0}.info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rank{font:bold italic 15px Arial;color:#919198;width:19px;text-align:center}
 .gis{font:bold 20px Arial}.avatar{width:42px;height:42px;background:#1b1b20;border-radius:50%;object-fit:cover}
@@ -32,12 +28,12 @@ dialog::backdrop{background:#000a}body:has(dialog[open]){overflow:hidden}dialog 
 p{line-height:1.75;color:#e3e5e9}.note{background:#1b2634;padding:12px 14px;border-radius:14px;margin:12px 0}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}td,th{padding:10px 7px;text-align:right;border-bottom:1px solid #ffffff14}td:first-child,th:first-child{position:sticky;left:0;background:#121216;text-align:left;max-width:142px;text-overflow:ellipsis;overflow:hidden}
 th{color:#999fa7}footer{margin-top:18px}summary{cursor:pointer}input{width:100%;border:0;background:#16161a;padding:12px;border-radius:10px;font:inherit}
-@media(max-width:355px){.hero h1{font-size:22px}.filters{gap:9px}.entry>button:first-child{gap:5px}.avatar{width:34px;height:34px}}
+@media(max-width:355px){.filters{gap:9px}.entry>button:first-child{gap:5px}.avatar{width:34px;height:34px}}
 </style>
 <main>
-<header><strong>Swish<i>.</i></strong><select id="date" aria-label="美东比赛日"></select></header>
+<header><strong>Swish<i>.</i></strong><select id="date" aria-label="北京时间"></select></header>
 <div id="view"></div>
-<footer>2026–27 常规赛 · 美东比赛日 · ESPN 完赛快照</footer>
+<footer>2026–27 常规赛 · 北京时间 · ESPN 完赛快照</footer>
 <nav></nav>
 </main>
 <dialog><header><b>比赛详情</b><button onclick="this.closest('dialog').close()" style="padding:10px">关闭 ✕</button></header><div id="detail"></div></dialog>
@@ -49,9 +45,9 @@ const cn={MIL:'雄鹿',MEM:'灰熊',CHA:'黄蜂',WSH:'奇才',ORL:'魔术',PHI:'
 const $=s=>document.querySelector(s),date=$('#date'),team=id=>cn[teams[id]]
 const logoPath=id=>'../assets/images/teams/'+(teams[id]==='WSH'?'was':teams[id].toLowerCase())+'.png'
 const logo=id=>`<img class="logo" alt="" src="${logoPath(id)}">`
-const face=(p,hero=false)=>`<img class="${hero?'face':'avatar'}" alt="" loading="${hero?'eager':'lazy'}" src="https://a.espncdn.com/i/headshots/nba/players/full/${p.player_id}.png" onerror="this.onerror=null;this.classList.add('fallback');this.src=this.dataset.logo" data-logo="${logoPath(p.team_id)}">`
+const face=p=>`<img class="avatar" alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/${p.player_id}.png" onerror="this.onerror=null;this.classList.add('fallback');this.src=this.dataset.logo" data-logo="${logoPath(p.team_id)}">`
 const line=p=>`${p.pts}分 · ${p.reb}板 · ${p.ast}助`
-let page=0,metric='gis',favorites=new Set()
+let expanded=false,page=0,metric='gis',favorites=new Set()
 try{favorites=new Set(JSON.parse(localStorage.swishDemo||'[]'))}catch{}
 const has=id=>favorites.has(id)
 function toggle(id){
@@ -60,10 +56,14 @@ function toggle(id){
  render()
 }
 const star=id=>`<button aria-label="关注${names[id]}" aria-pressed="${has(id)}" class="star ${has(id)?'on':''}" onclick="toggle('${id}')">${has(id)?'★':'☆'}</button>`
+// All six sampled slates tip off the next morning in Shanghai.
+const localDay=d=>new Date(Date.parse(d)+86400000).toISOString().slice(0,10)
 for(const d of [...new Set(Object.values(games).map(g=>g.day))].sort().reverse())
- date.add(new Option(+d.slice(5,7)+' 月 '+ +d.slice(8)+' 日 · '+Object.values(games).filter(g=>g.day===d).length+' 场',d))
-date.onchange=()=>{render();scrollTo(0,0)}
-function go(i){page=i;render();scrollTo(0,0)}
+ date.add(new Option(+localDay(d).slice(5,7)+' 月 '+ +localDay(d).slice(8)+' 日 · '+Object.values(games).filter(g=>g.day===d).length+' 场',d))
+date.onchange=()=>{expanded=false;render();scrollTo(0,0)}
+function go(i){
+ if(i!==page){metric='gis';expanded=false}
+ page=i;render();scrollTo(0,0)}
 function score(g){
  return `<div>${logo(g.away_id)}${team(g.away_id)}</div><b>${g.away_score} – ${g.home_score}</b><div>${team(g.home_id)}${logo(g.home_id)}</div>`
 }
@@ -75,29 +75,40 @@ function render(){
  const fav=today.filter(p=>has(p.player_id))
  const watched=g=>fav.some(p=>p.game_id===g.game_id)
  const slate=Object.values(games).filter(g=>g.day===date.value).sort((a,b)=>watched(b)-watched(a))
- const p=today.reduce((a,b)=>+a.gis>=+b.gis?a:b),g=games[p.game_id]
- const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 5H21V20H3ZM3 10H21M8 3V7M16 3V7','M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z']
- $('nav').innerHTML=['表现','比赛','关注'].map((v,i)=>`<button class="${page===i?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="${paths[i]}"/></svg>${v}</button>`).join('')
+
+ const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z','M3 20V12H7V20ZM10 20V4H14V20ZM17 20V9H21V20Z','M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7M4 21Q4 14 12 14Q20 14 20 21Z']
+ $('nav').innerHTML=['主页','球队','数据榜','我的'].map((v,i)=>`<button class="${page===i?'on':''}" onclick="go(${i})"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="${paths[i]}"/></svg>${v}</button>`).join('')
  const rank=x=>today.findIndex(y=>y[metric]===x[metric])+1
  const list=arr=>arr.map(x=>entry(x,rank(x))).join('')
  const filters=Object.entries({gis:'GIS',pts:'得分',reb:'篮板',ast:'助攻'}).map(([k,v])=>`<button class="${metric===k?'on':''}" onclick="metric='${k}';render()">${v}</button>`).join('')
  const view=$('#view')
- if(page===1){
- view.innerHTML='<h2>全部比赛</h2>'+slate.map(x=>`<button style="width:100%;padding:15px 0;border-bottom:1px solid #222" onclick="openGame('${x.game_id}')"><small>${watched(x)?'★ 关注 · ':''}完场 ${x.periods.length>4?'· 加时':''}</small><div class="score" style="margin:9px 0;font-size:16px">${score(x)}</div><small>${today.filter(y=>y.game_id===x.game_id).sort((a,b)=>b.gis-a.gis).slice(0,1).map(y=>names[y.player_id]+'　'+line(y)).join('')}</small></button>`).join('')
- return
- }
- const top=page===0?`<section class="hero"><button onclick="openGame('${g.game_id}','${p.team_id}')"><label>★　当日最佳</label>${face(p,true)}<h1>${names[p.player_id].replace(' ','<br>')}</h1><b>${p.gis}</b> <span>GIS</span><div>${line(p)}</div></button><button class="score" onclick="openGame('${g.game_id}')">${score(g)}</button></section>
- <div class="row"><h2>比赛速览</h2><button class="on" onclick="go(1)">全部 ${slate.length} 场 ›</button></div>
- <div class="strip">${slate.map(x=>`<button class="tile" onclick="openGame('${x.game_id}')">${['away','home'].map(s=>`<div class="row">${logo(x[s+'_id'])}${team(x[s+'_id'])}<b>${x[s+'_score']}</b></div>`).join('')}</button>`).join('')}</div>`:''
- view.innerHTML=top+(favorites.size||page===2?`<h2>我的关注</h2>${list(fav)||'<p>这个比赛日没有关注的球员出场。</p>'}${[...favorites].filter(id=>!fav.some(x=>x.player_id===id)).map(id=>`<div class="row">${names[id]}${star(id)}</div>`).join('')}`:'')+
- `<div class="row"><h2>球员表现</h2><div class="filters">${filters}</div></div>
- ${page===2?'<input type="search" placeholder="搜索当天球员或球队，点 ☆ 关注">':''}<div id="list">${list(today.slice(0,10))}</div><button class="on" id="more" style="padding:12px 0">查看全部 ${today.length} 人 ↓</button>
- <details><summary>GIS 怎么看？</summary><p>综合得分、效率、篮板、助攻和防守等表现，扣除失误等影响。胜方加 2 分，排名按单场计算。</p></details>`
- $('#more').onclick=()=>{$('#list').innerHTML=list(today);$('#more').hidden=true}
- if(page===2)$('input').oninput=e=>{
- const q=e.target.value.trim().toLowerCase()
- $('#list').innerHTML=list(today.filter(x=>(names[x.player_id]+team(x.team_id)+teams[x.team_id]).toLowerCase().includes(q)))||'<p>当天没有匹配的球员</p>'
- $('#more').hidden=true
+ const matches=slate.map(x=>{
+  const best=today.filter(y=>y.game_id===x.game_id).sort((a,b)=>b.gis-a.gis)[0]
+  return `<button class="match" onclick="openGame('${x.game_id}')"><div class="score">${score(x)}</div><small>${watched(x)?'★ 关注 · ':''}完场 · ${names[best.player_id]}　${line(best)}</small></button>`
+ }).join('')
+ const guide='<details><summary>GIS 怎么看？</summary><p>综合得分、效率、篮板、助攻和防守等表现，扣除失误等影响。胜方加 2 分，排名按单场计算。</p></details>'
+ if(page===0){
+  view.innerHTML=`<div class="row"><h2>今日之星</h2><small>单场 GIS 排名</small></div>
+   <div id="list">${list(today.slice(0,expanded?10:5))}</div>
+   <button id="more" onclick="expanded=!expanded;render()">${expanded?'收起 ↑':'展开至前 10 名 ↓'}</button>
+   <div class="row"><h2>今日比赛</h2><small>${slate.length} 场 · 客队在前</small></div>${matches}`
+ }else if(page===1){
+  view.innerHTML='<h2>球队</h2>'+slate.flatMap(x=>[x.away_id,x.home_id]).sort((a,b)=>teams[a].localeCompare(teams[b])).map(id=>{
+   const rows=today.filter(p=>p.team_id===id)
+   const game=games[rows[0].game_id]
+   return `<button class="match row" onclick="openGame('${game.game_id}','${id}')"><div class="row">${logo(id)}${team(id)} <small>${teams[id]}</small></div><small>对阵 ${team(game.home_id===id?game.away_id:game.home_id)} ›</small></button>`
+  }).join('')
+ }else if(page===2){
+  view.innerHTML=`<div class="row"><h2>单场数据榜</h2><div class="filters">${filters}</div></div>
+   <input type="search" placeholder="搜索当天球员或球队"><div id="list">${list(today)}</div>`
+  $('input').oninput=e=>{
+   const q=e.target.value.trim().toLowerCase()
+   $('#list').innerHTML=list(today.filter(x=>(names[x.player_id]+team(x.team_id)+teams[x.team_id]).toLowerCase().includes(q)))||'<p>当天没有匹配的球员</p>'
+  }
+ }else{
+  view.innerHTML='<h2>我的关注</h2>'+(list(fav)||'<p>当天暂无关注球员出场</p>')+
+   [...favorites].filter(id=>!fav.some(x=>x.player_id===id)).map(id=>`<div class="row">${names[id]}${star(id)}</div>`).join('')+
+   '<button class="on" onclick="go(2)" style="padding:14px 0">去数据榜关注球员 ›</button>'+guide
  }
 }
 const stories={
@@ -117,7 +128,7 @@ function openGame(id,side){
  if(g.event_quality!=='verified')return ''
  return (h.quarter>4?'加时 '+(h.quarter-4):'第 '+h.quarter+' 节')+' '+h.clock+'　'+(names[h.player]||team(sides[h.side]))+(h.kind==='tie'?'追平':'取得领先，此后未被追平')+'　'+h.after.join('–')
  }).filter(Boolean)
- $('#detail').innerHTML=`<div class="sides"><div>${logo(g.away_id)}${team(g.away_id)}</div><center><small>${g.day} · 完场</small><br><b>${g.away_score} – ${g.home_score}</b></center><div>${logo(g.home_id)}${team(g.home_id)}</div></div>
+ $('#detail').innerHTML=`<div class="sides"><div>${logo(g.away_id)}${team(g.away_id)}</div><center><small>${localDay(g.day)} · 完场</small><br><b>${g.away_score} – ${g.home_score}</b></center><div>${logo(g.home_id)}${team(g.home_id)}</div></div>
  ${table(['球队',...g.periods.map((_,i)=>i<4?'Q'+(i+1):'OT'+(i-3))],sides.map((t,i)=>[team(t),...g.periods.map(q=>q[i])]))}
  ${stories[id]?'<div class="note"><b class="on">✧　AI 战报 · 样稿</b><p>'+stories[id]+'</p></div>':''}
  ${moments.length?'<h3>关键片段</h3><small>客队在前'+(g.event_quality==='reconstructed'?' · 按节重建':'')+'</small><p>'+moments.join('<br>')+'</p>':''}
