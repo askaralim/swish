@@ -44,7 +44,7 @@ export default function FullGamesScreen() {
     return date;
   });
   const [selectedFilter, setSelectedFilter] = useState<'isClosest' | 'isOvertime' | 'isMarquee' | null>(null);
-  const dateScrollRef = useRef<ScrollView>(null);
+  const dateScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [scrollViewWidth, setScrollViewWidth] = useState(0);
   const todayIndex = 2;
 

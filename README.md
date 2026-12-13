@@ -36,7 +36,7 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 
 ## Tech Stack
 
-- **Framework** — [Expo SDK 54](https://expo.dev/) (React Native)
+- **Framework** — [Expo SDK 58](https://expo.dev/) (React Native)
 - **Routing** — [Expo Router](https://docs.expo.dev/router/introduction/)
 - **Data** — [TanStack React Query](https://tanstack.com/query/latest)
 - **Network** — `@react-native-community/netinfo`

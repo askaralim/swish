@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlayerDetails, fetchPlayerCurrentStats } from '../../../src/services/api';
@@ -113,10 +112,14 @@ const ComparisonStat: React.FC<ComparisonStatProps> = ({ label, player1Value, pl
 };
 
 export default function PlayerComparisonScreen() {
+  const { id1, id2 } = useLocalSearchParams<{ id1: string; id2: string }>();
+  return <PlayerComparison key={`${id1}/${id2}`} id1={id1} id2={id2} />;
+}
+
+function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const posthog = usePostHog();
-  const { id1, id2 } = useLocalSearchParams<{ id1: string; id2: string }>();
 
   const [player1Id, setPlayer1Id] = useState<string | null>(id1 || null);
   const [player2Id, setPlayer2Id] = useState<string | null>(id2 || null);
@@ -139,11 +142,6 @@ export default function PlayerComparisonScreen() {
       };
     }, [])
   );
-
-  useEffect(() => {
-    if (id1) setPlayer1Id(id1);
-    if (id2) setPlayer2Id(id2);
-  }, [id1, id2]);
 
   const { data: player1Details, isLoading: isLoadingP1Details, error: errorP1Details } = useQuery({
     queryKey: ['playerDetails', player1Id],

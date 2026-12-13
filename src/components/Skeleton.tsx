@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, ViewStyle, DimensionValue, Platform } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Animated, useAnimatedValue, StyleSheet, ViewStyle, DimensionValue, Platform } from 'react-native';
 import { COLORS } from '../constants/theme';
 
 interface SkeletonProps {
@@ -23,7 +23,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   marginRight,
   marginTop,
 }) => {
-  const opacity = useRef(new Animated.Value(0.3)).current;
+  const opacity = useAnimatedValue(0.3);
 
   useEffect(() => {
     const animation = Animated.loop(

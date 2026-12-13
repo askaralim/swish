@@ -31,7 +31,7 @@ export default function TabLayout() {
         options={{
           title: '主页',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="basketball-outline" size={size} color={color} />
+            <Ionicons name="basketball-outline" size={size} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -40,7 +40,7 @@ export default function TabLayout() {
         options={{
           title: '球队',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+            <Ionicons name="people-outline" size={size} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -49,7 +49,7 @@ export default function TabLayout() {
         options={{
           title: '数据榜',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="stats-chart-outline" size={size} color={color} />
+            <Ionicons name="stats-chart-outline" size={size} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -58,7 +58,7 @@ export default function TabLayout() {
         options={{
           title: '我的',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />

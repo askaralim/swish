@@ -32,6 +32,24 @@ import { goBackOrReplace } from '@/src/utils/navigation';
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width - 40;
 
+function findPlayerStats(game: Awaited<ReturnType<typeof fetchGameDetail>>, playerId: string) {
+  if (!game?.boxscore?.teams) return null;
+
+  for (const team of game.boxscore.teams) {
+    const athlete = [...team.starters, ...team.bench].find((a) => a.athleteId === playerId);
+    if (!athlete) continue;
+    return {
+      ...athlete,
+      teamAbbreviation: team.abbreviation,
+      teamLogo: team.logo,
+      teamName: team.name,
+      teamNameZhCN: team.nameZhCN,
+      gameScore: `${game.awayTeam.nameZhCN} ${game.awayTeam.score} - ${game.homeTeam.score} ${game.homeTeam.nameZhCN}`,
+    };
+  }
+  return null;
+}
+
 export default function PlayerGamePerformanceScreen() {
   const { id, playerId } = useLocalSearchParams<{ id: string; playerId: string }>();
   const router = useRouter();
@@ -48,24 +66,7 @@ export default function PlayerGamePerformanceScreen() {
     queryFn: () => fetchGameDetail(id),
   });
 
-  const playerStats = useMemo(() => {
-    if (!game?.boxscore?.teams) return null;
-
-    for (const team of game.boxscore.teams) {
-      const athlete = [...team.starters, ...team.bench].find((a) => a.athleteId === playerId);
-      if (athlete) {
-        return {
-          ...athlete,
-          teamAbbreviation: team.abbreviation,
-          teamLogo: team.logo,
-          teamName: team.name,
-          teamNameZhCN: team.nameZhCN,
-          gameScore: `${game.awayTeam.nameZhCN} ${game.awayTeam.score} - ${game.homeTeam.score} ${game.homeTeam.nameZhCN}`,
-        };
-      }
-    }
-    return null;
-  }, [game, playerId]);
+  const playerStats = useMemo(() => findPlayerStats(game, playerId), [game, playerId]);
 
   const cardData: PlayerPerformanceCardData | null = useMemo(() => {
     if (!playerStats) return null;
@@ -151,7 +152,7 @@ export default function PlayerGamePerformanceScreen() {
         Alert.alert('权限不足', '我们需要访问您的相册以保存图片');
         return;
       }
-      await MediaLibrary.saveToLibraryAsync(previewUri);
+      await MediaLibrary.Asset.create(previewUri);
       posthog.capture('performance_card_saved', { game_id: id, player_id: playerId });
       Alert.alert('保存成功', '图片已保存到您的相册');
       setShowPreview(false);
@@ -419,7 +420,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   saveOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.8)',
     justifyContent: 'center',
     alignItems: 'center',

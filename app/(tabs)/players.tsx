@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   View, 
   Text, 
@@ -36,7 +36,7 @@ export default function PlayersStatsScreen() {
   const [viewPostseasonStats, setViewPostseasonStats] = useState(false);
   const [category, setCategory] = useState('avgPoints');
   const positionFilter = 'all-positions';
-  const playersStatsMetaSticky = useRef<PlayerStatsResponse['seasonMeta']>(undefined);
+  const [lastMeta, setLastMeta] = useState<PlayerStatsResponse['seasonMeta']>();
 
   const { data: appConfig } = useQuery({
     queryKey: ['appConfig'],
@@ -69,24 +69,12 @@ export default function PlayersStatsScreen() {
       }),
   });
 
-  useEffect(() => {
-    if (data?.seasonMeta) {
-      playersStatsMetaSticky.current = data.seasonMeta;
-    }
-  }, [data?.seasonMeta]);
-
-  const showPostseasonStatsToggle =
-    data?.seasonMeta?.postseasonAvailable === true ||
-    playersStatsMetaSticky.current?.postseasonAvailable === true;
-
-  const isColdStartPlayers = isPending && !data && !playersStatsMetaSticky.current;
+  const meta = data?.seasonMeta ?? lastMeta;
+  if (meta !== lastMeta) setLastMeta(meta);
+  const showPostseasonStatsToggle = meta?.postseasonAvailable === true;
+  if (!showPostseasonStatsToggle && viewPostseasonStats) setViewPostseasonStats(false);
+  const isColdStartPlayers = isPending && !data && !meta;
   const playersSwitchBusy = isFetching && (isPending || !data);
-
-  useEffect(() => {
-    if (!showPostseasonStatsToggle && viewPostseasonStats) {
-      setViewPostseasonStats(false);
-    }
-  }, [showPostseasonStatsToggle, viewPostseasonStats]);
 
   const sectionsWithData = useMemo(
     () =>

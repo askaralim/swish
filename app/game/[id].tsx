@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Dimensions,
   Animated,
+  useAnimatedValue,
   Platform,
   Alert
 } from 'react-native';
@@ -47,7 +48,7 @@ const COMPACT_ROW_HEIGHT = 40;
 const HEADER_COLLAPSED_HEIGHT = COMPACT_ROW_HEIGHT + HEADER_TABS_HEIGHT;
 
 const AnimatedStatBar = ({ awayPct, homePct, visible }: { awayPct: number, homePct: number, visible: boolean }) => {
-  const widthAnim = useRef(new Animated.Value(0)).current;
+  const widthAnim = useAnimatedValue(0);
 
   useEffect(() => {
     if (visible) {
@@ -201,6 +202,10 @@ interface GameDetail {
 
 export default function GameDetailScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  return <GameDetailContent key={id} id={id} from={from} />;
+}
+
+function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const router = useRouter();
   const posthog = usePostHog();
 
@@ -213,17 +218,10 @@ export default function GameDetailScreen() {
   };
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<'game' | 'away' | 'home'>('game');
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
-  useEffect(() => {
-    setActiveTab('game'); // Reset active tab to 'game' when game ID changes
-    tabIndicatorPos.setValue(0); // Reset tab indicator position
-    tabContentAnim.setValue(0); // Reset tab content animation
-  }, [id]);
-  
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const headerOpacity = useRef(new Animated.Value(0)).current;
-  const tabIndicatorPos = useRef(new Animated.Value(0)).current;
-  const tabContentAnim = useRef(new Animated.Value(0)).current;
+  const scrollY = useAnimatedValue(0);
+  const headerOpacity = useAnimatedValue(0);
+  const tabIndicatorPos = useAnimatedValue(0);
+  const tabContentAnim = useAnimatedValue(0);
 
   // Data Fetching
   const { data: game, isLoading: isLoadingDetail, error: detailError, refetch } = useQuery<GameDetail>({
@@ -258,9 +256,9 @@ export default function GameDetailScreen() {
     enabled: !!game?.homeTeam && (Number(game?.gameStatus) === 1 || Number(game?.gameStatus) === 6),
   });
 
+  const isDataLoaded = Boolean(!isLoadingDetail && game);
   useEffect(() => {
     if (!isLoadingDetail && game) {
-      setIsDataLoaded(true);
       posthog.capture('game_viewed', {
         game_id: id,
         game_status: game.gameStatus,
@@ -864,7 +862,7 @@ export default function GameDetailScreen() {
     </View>
   );
 
-  const TeamPlayerStatsView = ({ 
+  const renderTeamPlayerStats = ({
     team, 
     boxscoreTeam, 
     seasonStats, 
@@ -1314,9 +1312,13 @@ export default function GameDetailScreen() {
           opacity: tabContentAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] }),
           transform: [{ translateX: tabContentAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 16] }) }]
         }}>
-          {activeTab === 'game' ? renderGameTab() : 
-           activeTab === 'away' ? <TeamPlayerStatsView team={awayTeam} boxscoreTeam={game.boxscore?.teams?.find(t => t.homeAway === 'away')} seasonStats={teamStatsAway} isLoading={isLoadingAway} isError={isErrorAway} /> :
-           <TeamPlayerStatsView team={homeTeam} boxscoreTeam={game.boxscore?.teams?.find(t => t.homeAway === 'home')} seasonStats={teamStatsHome} isLoading={isLoadingHome} isError={isErrorHome} />}
+          {activeTab === 'game' ? renderGameTab() : renderTeamPlayerStats({
+            team: activeTab === 'away' ? awayTeam : homeTeam,
+            boxscoreTeam: game.boxscore?.teams?.find(t => t.homeAway === activeTab),
+            seasonStats: activeTab === 'away' ? teamStatsAway : teamStatsHome,
+            isLoading: activeTab === 'away' ? isLoadingAway : isLoadingHome,
+            isError: activeTab === 'away' ? isErrorAway : isErrorHome,
+          })}
         </Animated.View>
         <View style={{ height: insets.bottom + 100 }} />
       </Animated.ScrollView>

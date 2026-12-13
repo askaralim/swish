@@ -1,7 +1,7 @@
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   View, 
   Text, 
@@ -11,7 +11,8 @@ import {
   TouchableOpacity, 
   ActivityIndicator, 
   Dimensions, 
-  Animated, 
+  Animated,
+  useAnimatedValue,
   Platform 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,12 +44,11 @@ export default function PlayerDetailScreen() {
   const insets = useSafeAreaInsets();
   const posthog = usePostHog();
   const [activeTab, setActiveTab] = useState<'overview' | 'stats' | 'log'>('overview');
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
   
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const headerOpacity = useRef(new Animated.Value(0)).current;
-  const tabIndicatorPos = useRef(new Animated.Value(0)).current;
-  const tabContentAnim = useRef(new Animated.Value(0)).current;
+  const scrollY = useAnimatedValue(0);
+  const headerOpacity = useAnimatedValue(0);
+  const tabIndicatorPos = useAnimatedValue(0);
+  const tabContentAnim = useAnimatedValue(0);
 
   const { data: details, isLoading: isLoadingDetails, error: detailsError, refetch } = useQuery({
     queryKey: ['playerDetails', playerId],
@@ -94,9 +94,9 @@ export default function PlayerDetailScreen() {
     ];
   }, [currentStats]);
 
+  const isDataLoaded = Boolean(!isLoadingDetails && details && !isLoadingBio && !isLoadingCurrentStats);
   useEffect(() => {
     if (!isLoadingDetails && details && !isLoadingBio && !isLoadingCurrentStats) {
-      setIsDataLoaded(true);
       posthog.capture('player_viewed', {
         player_id: playerId,
         player_name: details.name,

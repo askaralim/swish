@@ -36,7 +36,6 @@ export default function AboutScreen() {
   const buildVersion = Application.nativeBuildVersion || '1';
 
   const loadPushPref = useCallback(async () => {
-    setPushLoading(true);
     try {
       const on = await getPushOptIn();
       setPushEnabled(on);

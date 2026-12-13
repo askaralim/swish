@@ -1,7 +1,7 @@
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, 
   Text, 
@@ -11,7 +11,8 @@ import {
   TouchableOpacity, 
   ActivityIndicator, 
   Dimensions, 
-  Animated, 
+  Animated,
+  useAnimatedValue,
   Platform 
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -95,12 +96,11 @@ export default function TeamDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<'overview' | 'schedule' | 'players'>('overview');
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
   
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const headerOpacity = useRef(new Animated.Value(0)).current;
-  const tabIndicatorPos = useRef(new Animated.Value(0)).current;
-  const tabContentAnim = useRef(new Animated.Value(0)).current;
+  const scrollY = useAnimatedValue(0);
+  const headerOpacity = useAnimatedValue(0);
+  const tabIndicatorPos = useAnimatedValue(0);
+  const tabContentAnim = useAnimatedValue(0);
 
   // Data Fetching
   const { data: overview, isLoading: isLoadingOverview, error: overviewError, refetch } = useQuery<TeamOverview>({
@@ -136,9 +136,9 @@ export default function TeamDetailScreen() {
     enabled: !!overview,
   });
 
+  const isDataLoaded = Boolean(!isLoadingOverview && overview);
   useEffect(() => {
     if (!isLoadingOverview && overview) {
-      setIsDataLoaded(true);
       Animated.timing(headerOpacity, {
         toValue: 1,
         duration: MOTION.Fast,

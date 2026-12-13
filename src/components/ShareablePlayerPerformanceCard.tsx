@@ -13,7 +13,7 @@ export const ShareablePlayerPerformanceCard = forwardRef<
   ShareablePlayerPerformanceCardHandle,
   PlayerPerformanceCardProps
 >(function ShareablePlayerPerformanceCard(props, ref) {
-  const shotRef = useRef<ViewShot>(null);
+  const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
 
   useImperativeHandle(ref, () => ({
     capture: async () => {

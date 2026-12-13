@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { 
   View, 
@@ -10,7 +10,8 @@ import {
   RefreshControl, 
   TouchableOpacity, 
   Image, 
-  Animated, 
+  Animated,
+  useAnimatedValue,
   Dimensions,
   Platform
 } from 'react-native';
@@ -66,21 +67,14 @@ export default function TeamsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [selectedConference, setSelectedConference] = useState<'East' | 'West'>('East');
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
-  const tabIndicatorPos = useRef(new Animated.Value(0)).current;
+  const tabIndicatorPos = useAnimatedValue(0);
   
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
     queryKey: ['standings'],
     queryFn: () => fetchStandings(),
   });
 
-  useEffect(() => {
-    if (!isLoading && data) {
-      setIsDataLoaded(true);
-    } else {
-      setIsDataLoaded(false);
-    }
-  }, [isLoading, data, selectedConference]);
+  const isDataLoaded = !isLoading && !!data;
 
   const handleConferenceChange = (conf: 'East' | 'West') => {
     if (conf === selectedConference) return;
@@ -229,7 +223,7 @@ export default function TeamsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            onRefresh={refetch}
+            onRefresh={() => { void refetch(); }}
             tintColor={COLORS.accent}
           />
         }

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, ViewStyle, Platform } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, useAnimatedValue, ViewStyle, Platform } from 'react-native';
 import { MOTION } from '../constants/theme';
 
 interface AnimatedSectionProps {
@@ -15,8 +15,8 @@ export const AnimatedSection: React.FC<AnimatedSectionProps> = ({
   visible = true,
   style 
 }) => {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(20)).current;
+  const opacity = useAnimatedValue(0);
+  const translateY = useAnimatedValue(20);
 
   useEffect(() => {
     if (visible) {
