@@ -11,7 +11,7 @@ import {
   Dimensions,
   Platform
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { fetchGames, formatDateForAPI, getChineseDate } from '../src/services/api';
@@ -36,7 +36,13 @@ const formatFullChineseDate = (date: Date): string => {
 export default function FullGamesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [selectedDate, setSelectedDate] = useState<Date>(getChineseDate());
+  const { offset } = useLocalSearchParams<{ offset?: string }>();
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const date = getChineseDate();
+    const delta = Number(offset);
+    if (Number.isInteger(delta) && Math.abs(delta) <= 2) date.setDate(date.getDate() + delta);
+    return date;
+  });
   const [selectedFilter, setSelectedFilter] = useState<'isClosest' | 'isOvertime' | 'isMarquee' | null>(null);
   const dateScrollRef = useRef<ScrollView>(null);
   const [scrollViewWidth, setScrollViewWidth] = useState(0);

@@ -1,3 +1,4 @@
+import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -435,6 +436,7 @@ export default function PlayerDetailScreen() {
       <Animated.View style={[styles.header, { height: headerHeight, paddingTop: insets.top, opacity: headerOpacity }]}>
         <DetailScreenHeader
           onBack={() => goBackOrReplace(router, '/players')}
+          right={<FavoriteButton kind="player" id={String(playerId)} name={details.name} />}
           leading={
             <View style={styles.identityRow}>
               <View style={styles.identityPhoto}>

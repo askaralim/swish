@@ -392,6 +392,14 @@ export default function GameDetailScreen() {
   const { homeTeam, awayTeam } = game;
   const isScheduled = Number(game.gameStatus) === 1 || Number(game.gameStatus) === 6;
   const isFinished = Number(game.gameStatus) === 3;
+  const periods = Array.from({ length: Math.max(4, awayTeam.periods?.length ?? 0, homeTeam.periods?.length ?? 0) }, (_,i) => i+1);
+  const points = (team: Team, n: number) => team.periods?.find(p => p.period === n)?.score;
+  const sides = [awayTeam, homeTeam];
+  const verified = isFinished && sides.every(team =>
+    periods.every(n => Number.isFinite(points(team,n))) &&
+    periods.reduce((total,n) => total + Number(points(team,n)), 0) === Number(team.score));
+  const halves = verified ? [1,3].map(n => sides.map(team =>
+    Number(points(team,n)) + Number(points(team,n+1)))) : null;
   const gameStatusLabel =
     game.gameStatus === 3 ? '已结束' :
     game.gameStatus === 2 ? '' :
@@ -531,13 +539,13 @@ export default function GameDetailScreen() {
                 {renderStatRow('助攻', t1.assists, t2.assists, calcPct(t1.assists, t2.assists), calcPct(t2.assists, t1.assists))}
                 {renderStatRow('抢断', t1.steals, t2.steals, calcPct(t1.steals, t2.steals), calcPct(t2.steals, t1.steals))}
                 {renderStatRow('盖帽', t1.blocks, t2.blocks, calcPct(t1.blocks, t2.blocks), calcPct(t2.blocks, t1.blocks))}
-                {renderStatRow('失误', t1.turnovers, t2.turnovers, calcPct(t2.turnovers, t1.turnovers), calcPct(t1.turnovers, t2.turnovers))}
+                {renderStatRow('失误', t1.turnovers, t2.turnovers, calcPct(t1.turnovers, t2.turnovers), calcPct(t2.turnovers, t1.turnovers))}
               </View>
               <View style={styles.statsDivider} />
               <View style={styles.statsGroup}>
                 {renderStatRow('禁区得分', t1.pointsInPaint, t2.pointsInPaint, calcPct(t1.pointsInPaint, t2.pointsInPaint), calcPct(t2.pointsInPaint, t1.pointsInPaint))}
                 {renderStatRow('快攻得分', t1.fastBreakPoints, t2.fastBreakPoints, calcPct(t1.fastBreakPoints, t2.fastBreakPoints), calcPct(t2.fastBreakPoints, t1.fastBreakPoints))}
-                {renderStatRow('失误得分', t1.turnoverPoints, t2.turnoverPoints, calcPct(t1.turnoverPoints, t2.turnoverPoints), calcPct(t2.turnoverPoints, t1.turnoverPoints))}
+                {renderStatRow('失误送分', t1.turnoverPoints, t2.turnoverPoints, calcPct(t1.turnoverPoints, t2.turnoverPoints), calcPct(t2.turnoverPoints, t1.turnoverPoints))}
               </View>
               <View style={styles.statsDivider} />
               <View style={styles.statsGroup}>
@@ -715,81 +723,40 @@ export default function GameDetailScreen() {
         </AnimatedSection>
       )}
 
-      {/* 2. Impact (Period Scores) */}
       {!isScheduled && (
         <AnimatedSection index={0} visible={isDataLoaded}>
           <View style={styles.periodScoresCard}>
-            {/* Header Row */}
             <View style={styles.periodRow}>
-              <View style={styles.periodTeamInfo} />
-              <View style={styles.periodValues}>
-                {[1, 2, 3, 4].map((p) => (
-                  <View key={p} style={styles.periodValueBox}>
-                    <Text style={styles.periodLabel}>Q{p}</Text>
-                  </View>
-                ))}
-                {awayTeam.periods?.some(p => p.period > 4) && (
-                  <View style={styles.periodValueBox}>
-                    <Text style={styles.periodLabel}>OT</Text>
-                  </View>
-                )}
-                <View style={styles.periodValueBox}>
-                  <Text style={styles.periodLabel}>总分</Text>
-                </View>
-              </View>
+              <View style={styles.periodTeamInfo}><Text style={styles.periodLabel}>分节比分</Text></View>
+              {periods.map(n => <Text key={n} style={[styles.periodValueBox, styles.periodLabel]}>
+                {n > 4 ? `OT${n-4}` : `Q${n}`}
+              </Text>)}
+              <Text style={[styles.periodValueBox, styles.periodLabel]}>总分</Text>
             </View>
-
-            {/* Away Team Row */}
-            <View style={styles.periodRow}>
-              <View style={styles.periodTeamInfo}>
-                <Text style={styles.periodTeamName}>{awayTeam.nameZhCN || awayTeam.abbreviation}</Text>
-              </View>
-              <View style={styles.periodValues}>
-                {[1, 2, 3, 4].map((p) => (
-                  <View key={p} style={styles.periodValueBox}>
-                    <Text style={styles.periodScore}>
-                      {awayTeam.periods?.find(per => per.period === p)?.score ?? '-'}
-                    </Text>
-                  </View>
-                ))}
-                {awayTeam.periods?.some(p => p.period > 4) && (
-                  <View style={styles.periodValueBox}>
-                    <Text style={styles.periodScore}>
-                      {awayTeam.periods.filter(p => p.period > 4).reduce((sum, p) => sum + p.score, 0)}
-                    </Text>
-                  </View>
-                )}
-                <View style={styles.periodValueBox}>
-                  <Text style={[styles.periodScore, styles.periodTotalScore]}>{awayTeam.score}</Text>
+            {[awayTeam, homeTeam].map((team, index) => (
+              <View key={team.id} style={styles.periodRow}>
+                <View style={styles.periodTeamInfo}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.periodTeamName}>{team.nameZhCN || team.abbreviation}</Text>
                 </View>
+                {periods.map(n => {
+                  const score = points(team,n);
+                  const other = points(index ? awayTeam : homeTeam,n);
+                  return <Text key={n} style={[styles.periodValueBox, styles.periodScore,
+                    score != null && other != null && score > other && { color: COLORS.accent }]}>
+                    {score ?? '–'}
+                  </Text>;
+                })}
+                <Text style={[styles.periodValueBox, styles.periodScore, styles.periodTotalScore]}>{team.score}</Text>
               </View>
-            </View>
-
-            {/* Home Team Row */}
-            <View style={styles.periodRow}>
-              <View style={styles.periodTeamInfo}>
-                <Text style={styles.periodTeamName}>{homeTeam.nameZhCN || homeTeam.abbreviation}</Text>
-              </View>
-              <View style={styles.periodValues}>
-                {[1, 2, 3, 4].map((p) => (
-                  <View key={p} style={styles.periodValueBox}>
-                    <Text style={styles.periodScore}>
-                      {homeTeam.periods?.find(per => per.period === p)?.score ?? '-'}
-                    </Text>
-                  </View>
-                ))}
-                {homeTeam.periods?.some(p => p.period > 4) && (
-                  <View style={styles.periodValueBox}>
-                    <Text style={styles.periodScore}>
-                      {homeTeam.periods.filter(p => p.period > 4).reduce((sum, p) => sum + p.score, 0)}
-                    </Text>
-                  </View>
-                )}
-                <View style={styles.periodValueBox}>
-                  <Text style={[styles.periodScore, styles.periodTotalScore]}>{homeTeam.score}</Text>
+            ))}
+            {halves && <View style={styles.flow}>
+              {halves.map((half,i) => (
+                <View key={i} style={styles.half}>
+                  <Text style={styles.halfLabel}>{i ? '下半场' : '上半场'}</Text>
+                  <Text style={styles.periodTeamName}>{half[0]} – {half[1]}</Text>
                 </View>
-              </View>
-            </View>
+              ))}
+            </View>}
           </View>
         </AnimatedSection>
       )}
@@ -810,7 +777,7 @@ export default function GameDetailScreen() {
             >
               <View style={styles.aiHeader}>
                 <Ionicons name="sparkles" size={14} color={COLORS.accent} />
-                <Text style={styles.aiTitle}>AI 比赛总结</Text>
+                <Text style={styles.aiTitle}>AI 战报 · 自动生成，仅供参考</Text>
               </View>
               {isLoadingSummary ? (
                 <View style={styles.aiLoadingContainer}>
@@ -834,7 +801,7 @@ export default function GameDetailScreen() {
         <AnimatedSection index={2} visible={isDataLoaded}>
           <View style={styles.section}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={[styles.sectionHeader, { marginBottom: 0 }]}>Swish 评分</Text>
+              <Text style={[styles.sectionHeader, { marginBottom: 0 }]}>胜方最佳 · GIS</Text>
               <TouchableOpacity
                 onPress={() => Alert.alert('Swish 评分', '比赛影响力评分用于衡量一名球员在一场比赛中的整体贡献，综合考虑得分、组织进攻、防守以及效率等因素。')}
                 style={{ marginLeft: 6 }}
@@ -1584,7 +1551,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   highlightSection: {
-    marginBottom: 32,
+    marginBottom: 16,
   },
   aiSummaryCard: {
     backgroundColor: COLORS.card,
@@ -1820,11 +1787,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   // Period Scores Styles
+  flow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  half: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.cardElevated },
+  halfLabel: { color: COLORS.muted, fontSize: 12, marginBottom: 4 },
   periodScoresCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    padding: 16,
-    marginBottom: 24,
+    padding: 12,
+    marginBottom: 14,
   },
   periodRow: {
     flexDirection: 'row',
@@ -1835,7 +1805,7 @@ const styles = StyleSheet.create({
   periodTeamInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 80,
+    width: 60,
   },
   periodDot: {
     width: 6,
@@ -1848,14 +1818,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  periodValues: {
-    flexDirection: 'row',
-    flex: 1,
-    justifyContent: 'space-between',
-  },
   periodValueBox: {
-    alignItems: 'center',
-    width: 36,
+    flex: 1,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   periodLabel: {
     color: COLORS.textSecondary,

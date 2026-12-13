@@ -1,3 +1,5 @@
+import { useRouter } from 'expo-router';
+import { FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -22,6 +24,8 @@ import {
 import { usePostHog } from 'posthog-react-native';
 
 export default function AboutScreen() {
+  const router = useRouter();
+  const { data: favorites, isError } = useFavorites();
   const insets = useSafeAreaInsets();
   const posthog = usePostHog();
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -77,9 +81,26 @@ export default function AboutScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="关于" subtitle="Swish" insetsTop={insets.top} />
+      <ScreenHeader title="我的" subtitle="Swish" insetsTop={insets.top} />
 
       <ScrollView contentContainerStyle={styles.contentContainer}>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>我的关注 · 仅保存在本机</Text>
+          <View style={styles.card}>
+            {favorites?.map(item => (
+              <View key={item.kind + item.id} style={styles.row}>
+                <TouchableOpacity style={{ flex: 1 }} onPress={() => router.push(`/${item.kind}/${item.id}`)}>
+                  <Text style={styles.label}>{item.name}</Text>
+                  <Text style={styles.pushHint}>{item.kind === 'player' ? '球员' : '球队'}</Text>
+                </TouchableOpacity>
+                <FavoriteButton {...item} />
+              </View>
+            ))}
+            {!favorites?.length && <View style={styles.row}>
+              <Text style={styles.value}>{isError ? '暂时无法读取关注' : '点球员或球队旁的星标，优先查看相关比赛。'}</Text>
+            </View>}
+          </View>
+        </View>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>应用信息</Text>
           <View style={styles.card}>

@@ -9,6 +9,7 @@ export const COLORS = {
   cardMuted: '#101014',
   textMain: '#FFFFFF',
   textSecondary: '#71767a',
+  muted: '#A4ACB8',
   accent: '#1d9bf0',
   accentSoft: '#1d9bf022',
   borderSubtle: 'rgba(255,255,255,0.08)',

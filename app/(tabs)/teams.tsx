@@ -7,7 +7,6 @@ import {
   Text, 
   ScrollView, 
   StyleSheet, 
-  ActivityIndicator, 
   RefreshControl, 
   TouchableOpacity, 
   Image, 
@@ -143,7 +142,7 @@ export default function TeamsScreen() {
             )}
             {streakDisplay && (
               <View style={styles.statBox}>
-                <Text style={styles.statLabel}>连胜</Text>
+                <Text style={styles.statLabel}>近况</Text>
                 <Text style={[
                   styles.streakValue,
                   streakDisplay.startsWith('W') && styles.winStreak,
@@ -304,8 +303,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    padding: 16,
-    minHeight: 76,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 62,
   },
   rankSide: {
     width: 32,

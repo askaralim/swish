@@ -22,7 +22,6 @@ import {
 import { STAT_SECTIONS } from '../../src/config/playerStats';
 import { PlayerStatsResponse, Player } from '../../src/types/player';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS } from '../../src/constants/theme';
 import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { Skeleton } from '../../src/components/Skeleton';
@@ -35,6 +34,7 @@ export default function PlayersStatsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [viewPostseasonStats, setViewPostseasonStats] = useState(false);
+  const [category, setCategory] = useState('avgPoints');
   const positionFilter = 'all-positions';
   const playersStatsMetaSticky = useRef<PlayerStatsResponse['seasonMeta']>(undefined);
 
@@ -97,6 +97,8 @@ export default function PlayersStatsScreen() {
     [data]
   );
 
+  const current = sectionsWithData.find(x => x.statName === category) ?? sectionsWithData[0];
+
   const renderPlayerCard = (player: Player, statName: string) => {
     const stat = player.stats[statName];
     const statValue = stat?.displayValue || '-';
@@ -158,21 +160,7 @@ export default function PlayersStatsScreen() {
     return (
       <AnimatedSection key={section.statName} index={index} visible={!!data && !isRefetching}>
         <View style={styles.statSection}>
-          <LinearGradient
-            colors={[section.color + '40', section.color + '10', COLORS.bg]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={styles.sectionHeaderGradient}
-          >
-            <View style={styles.sectionHeaderContent}>
-              <Text style={styles.sectionIcon}>{section.icon}</Text>
-              <View>
-                <Text style={styles.sectionTitle}>{section.title}</Text>
-                <Text style={styles.sectionDescription}>{categoryData.description}</Text>
-              </View>
-            </View>
-          </LinearGradient>
-
+          <Text style={styles.statCaption}>{section.title} · 场均排名</Text>
           <View style={styles.playersGrid}>
             {top9.map((player) => renderPlayerCard(player, section.statName))}
           </View>
@@ -305,7 +293,20 @@ export default function PlayersStatsScreen() {
               ))}
             </View>
           ) : sectionsWithData.length > 0 ? (
-            sectionsWithData.map((section, index) => renderStatSection(section, index))
+            <>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+                {sectionsWithData.map(section => {
+                  const active = current.statName === section.statName;
+                  return (
+                    <TouchableOpacity key={section.statName} onPress={() => setCategory(section.statName)}
+                      style={[styles.category, active && { backgroundColor: COLORS.accentSoft }]}>
+                      <Text style={{ color: active ? COLORS.accent : COLORS.muted, fontWeight: '600' }}>{section.title}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+              {renderStatSection(current, 0)}
+            </>
           ) : (
             <View style={styles.emptyState}>
               <Ionicons name="stats-chart-outline" size={28} color={COLORS.textSecondary} />
@@ -438,31 +439,9 @@ const styles = StyleSheet.create({
   statSection: {
     marginBottom: 20,
   },
-  sectionHeaderGradient: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-  },
-  sectionHeaderContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  sectionIcon: {
-    fontSize: 32,
-  },
-  sectionTitle: {
-    color: COLORS.textMain,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  sectionDescription: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
+  categories: { paddingHorizontal: 14, gap: 8, paddingVertical: 10 },
+  category: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: COLORS.card },
+  statCaption: { color: COLORS.muted, marginHorizontal: 16, marginTop: 6, fontSize: 13 },
   playersGrid: {
     paddingHorizontal: 12,
     marginTop: 10,

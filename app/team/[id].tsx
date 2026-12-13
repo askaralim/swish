@@ -1,3 +1,4 @@
+import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import React, { useState, useRef, useEffect } from 'react';
@@ -557,6 +558,7 @@ export default function TeamDetailScreen() {
       <Animated.View style={[styles.header, { height: headerHeight, paddingTop: insets.top, opacity: headerOpacity }]}>
         <DetailScreenHeader
           onBack={() => goBackOrReplace(router, '/teams')}
+          right={<FavoriteButton kind="team" id={team.abbreviation} name={team.nameZhCN || team.name} />}
           leading={
             <View style={styles.identityRow}>
               <Image source={getTeamImage(team.abbreviation)} style={styles.identityLogo} />

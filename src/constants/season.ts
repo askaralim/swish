@@ -6,11 +6,11 @@
 export const SEASON_TYPES = { REGULAR: 2, POSTSEASON: 3, PLAYIN: 5 } as const;
 
 /** Ending year of the NBA season (same as server STANDINGS_YEAR). */
-export const CURRENT_SEASON_YEAR = 2026;
+export const CURRENT_SEASON_YEAR = 2027;
 
 export const CURRENT_SEASON = `${CURRENT_SEASON_YEAR}|${SEASON_TYPES.REGULAR}`;
 
-export const CURRENT_SEASON_DISPLAY = '2025-26 赛季';
+export const CURRENT_SEASON_DISPLAY = '2026-27 赛季';
 
 /** @param leagueDisplayName e.g. `2025-26` from API `leagueSeason.displayName` */
 export function getSeasonSubtitle(seasonType: number, leagueDisplayName?: string | null): string {

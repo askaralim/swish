@@ -56,9 +56,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="about"
         options={{
-          title: '关于',
+          title: '我的',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="information-circle-outline" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
       />
