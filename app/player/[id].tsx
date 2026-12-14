@@ -54,30 +54,35 @@ export default function PlayerDetailScreen() {
   const { data: details, isLoading: isLoadingDetails, error: detailsError, refetch } = useQuery({
     queryKey: ['playerDetails', playerId],
     queryFn: () => fetchPlayerDetails(playerId),
+    staleTime: 300000,
   });
 
-  const { data: bio, isLoading: isLoadingBio } = useQuery({
+  const { data: bio } = useQuery({
     queryKey: ['playerBio', playerId],
     queryFn: () => fetchPlayerBio(playerId),
-    enabled: !!details,
+    enabled: !!playerId,
+    staleTime: 300000,
   });
 
   const { data: currentStats, isLoading: isLoadingCurrentStats } = useQuery({
     queryKey: ['playerCurrentStats', playerId],
     queryFn: () => fetchPlayerCurrentStats(playerId),
-    enabled: !!details,
+    enabled: !!playerId,
+    staleTime: 300000,
   });
 
-  const { data: regularStats } = useQuery({
+  const { data: regularStats, isError: regularStatsError, refetch: retryRegularStats } = useQuery({
     queryKey: ['playerRegularStats', playerId],
     queryFn: () => fetchPlayerRegularStats(playerId),
-    enabled: !!details,
+    enabled: !!playerId && activeTab === 'stats',
+    staleTime: 300000,
   });
 
-  const { data: gameLog } = useQuery({
+  const { data: gameLog, isError: gameLogError, refetch: retryGameLog } = useQuery({
     queryKey: ['playerGameLog', playerId],
     queryFn: () => fetchPlayerGameLog(playerId),
-    enabled: !!details,
+    enabled: !!playerId,
+    staleTime: 300000,
   });
 
   const kpis = useMemo(() => {
@@ -95,9 +100,9 @@ export default function PlayerDetailScreen() {
     ];
   }, [currentStats]);
 
-  const isDataLoaded = Boolean(!isLoadingDetails && details && !isLoadingBio && !isLoadingCurrentStats);
+  const isDataLoaded = Boolean(!isLoadingDetails && details);
   useEffect(() => {
-    if (!isLoadingDetails && details && !isLoadingBio && !isLoadingCurrentStats) {
+    if (!isLoadingDetails && details) {
       posthog.capture('player_viewed', {
         player_id: playerId,
         player_name: details.name,
@@ -110,7 +115,7 @@ export default function PlayerDetailScreen() {
         useNativeDriver: false,
       }).start();
     }
-  }, [isLoadingDetails, details, isLoadingBio, isLoadingCurrentStats, headerOpacity]);
+  }, [isLoadingDetails, details, headerOpacity]);
 
   const handleTabChange = (tab: 'overview' | 'stats' | 'log') => {
     if (tab === activeTab) return;
@@ -237,6 +242,7 @@ export default function PlayerDetailScreen() {
             </View>
           </View>
         </TouchableOpacity>}
+        {!!kpis.length && <Text style={styles.sectionHeader}>{currentStats?.season} 赛季场均</Text>}
         {renderKPIStats()}
       </AnimatedSection>
 
@@ -301,6 +307,7 @@ export default function PlayerDetailScreen() {
   );
 
   const renderStatsTab = () => {
+    if (!regularStats && regularStatsError) return <ErrorState message="数据加载失败" onRetry={() => retryRegularStats()} />;
     if (!regularStats) return <ActivityIndicator size="small" color={COLORS.textSecondary} style={{marginTop: 40}} />;
 
     const labels = regularStats.labels || [];
@@ -377,6 +384,7 @@ export default function PlayerDetailScreen() {
   };
 
   const renderLogTab = () => {
+    if (!gameLog && gameLogError) return <ErrorState message="数据加载失败" onRetry={() => retryGameLog()} />;
     if (!gameLog) return <ActivityIndicator size="small" color={COLORS.textSecondary} style={{marginTop: 40}} />;
 
     const events = gameLog.events || [];
@@ -413,7 +421,7 @@ export default function PlayerDetailScreen() {
                       <Text style={styles.logDate}>{event.gameDate ? new Date(event.gameDate).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) : '-'}</Text>
                       <View style={styles.logMatchup}>
                         <Image source={getTeamImage(event.opponent?.abbreviation)} style={styles.logTeamLogo} />
-                        <Text style={styles.logOpponent}>{event.atVs === 'at' ? '@' : 'vs'} {event.opponent?.nameZhCN || event.opponent?.abbreviation || '-'}</Text>
+                        <Text style={styles.logOpponent}>{event.atVs === 'at' || event.atVs === '@' ? '客' : '主'} {event.opponent?.nameZhCN || event.opponent?.abbreviation || '-'}</Text>
                       </View>
                     </View>
                     
@@ -431,7 +439,7 @@ export default function PlayerDetailScreen() {
                         <Text style={styles.logStatLabel}>助攻</Text>
                       </View>
                       <View style={[styles.logResult, { backgroundColor: isWin ? COLORS.win : COLORS.loss }]}>
-                        <Text style={styles.logResultText}>{event.gameResult || '-'}</Text>
+                        <Text style={styles.logResultText}>{isWin ? '胜' : event.gameResult === 'L' ? '负' : '—'}</Text>
                       </View>
                     </View>
                   </TouchableOpacity>
@@ -736,9 +744,9 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     color: COLORS.textMain,
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
-    marginLeft: 4,
+    marginBottom: 12,
   },
   sectionHeaderRow: {
     flexDirection: 'row',

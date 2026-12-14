@@ -9,6 +9,7 @@ import { COLORS } from '../../../src/constants/theme';
 import { Skeleton } from '../../../src/components/Skeleton';
 import { ErrorState } from '../../../src/components/ErrorState';
 import { getTeamImage } from '../../../src/utils/teamImages';
+import { DetailScreenHeader } from '../../../src/components/DetailScreenHeader';
 import { PlayerPickerModal } from '../../../src/components/PlayerPickerModal';
 import { Ionicons } from '@expo/vector-icons';
 import { usePostHog } from 'posthog-react-native';
@@ -62,7 +63,7 @@ const ComparisonStat: React.FC<ComparisonStatProps> = ({ label, player1Value, pl
   const p1Text = typeof player1Value === 'number' ? (isPercentage ? player1Value + '%' : player1Value) : '--';
   const p2Text = typeof player2Value === 'number' ? (isPercentage ? player2Value + '%' : player2Value) : '--';
 
-  const maxVal = Math.max(val1, val2) || 1; 
+  const maxVal = isPercentage ? 100 : Math.max(val1, val2) || 1;
   
   const p1BarWidth = Math.min((val1 / maxVal) * 100, 100);
   const p2BarWidth = Math.min((val2 / maxVal) * 100, 100);
@@ -152,7 +153,7 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
   });
 
   const { data: player1BasicStats, isLoading: isLoadingP1Stats, error: errorP1Stats, refetch: retryP1Stats } = useQuery({
-    queryKey: ['playerBasicStats', player1Id],
+    queryKey: ['playerCurrentStats', player1Id],
     queryFn: () => fetchPlayerCurrentStats(player1Id!),
     enabled: !!player1Id,
     staleTime: 5 * 60 * 1000,
@@ -166,7 +167,7 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
   });
 
   const { data: player2BasicStats, isLoading: isLoadingP2Stats, error: errorP2Stats, refetch: retryP2Stats } = useQuery({
-    queryKey: ['playerBasicStats', player2Id],
+    queryKey: ['playerCurrentStats', player2Id],
     queryFn: () => fetchPlayerCurrentStats(player2Id!),
     enabled: !!player2Id,
     staleTime: 5 * 60 * 1000,
@@ -270,58 +271,12 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       
-      {/* Header with Player Selectors */}
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => goBackOrReplace(router, '/players')} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.textMain} />
-        </TouchableOpacity>
-        
-        <View style={styles.headerSelectors}>
-          <TouchableOpacity 
-            style={styles.selectorButton}
-            onPress={() => {setSelectingPlayerSlot(1); setShowPlayerPicker(true);}}
-            activeOpacity={0.7}
-          >
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={styles.selectorName} numberOfLines={1}>
-                {player1Data ? player1Data.name : '选择球员'}
-              </Text>
-              <View style={styles.selectorRow}>
-                <Text style={styles.selectorTeam}>
-                  {player1Data ? player1Data.teamNameZhCN : '--'}
-                </Text>
-                <Ionicons name="caret-down" size={10} color={COLORS.textSecondary} style={{ marginLeft: 4 }} />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.vsContainerHeader}>
-            <Text style={styles.vsTextHeader}>VS</Text>
-          </View>
-
-          <TouchableOpacity 
-            style={styles.selectorButton}
-            onPress={() => {setSelectingPlayerSlot(2); setShowPlayerPicker(true);}}
-            activeOpacity={0.7}
-          >
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={styles.selectorName} numberOfLines={1}>
-                {player2Data ? player2Data.name : '选择球员'}
-              </Text>
-              <View style={styles.selectorRow}>
-                <Text style={styles.selectorTeam}>
-                  {player2Data ? player2Data.teamNameZhCN : '--'}
-                </Text>
-                <Ionicons name="caret-down" size={10} color={COLORS.textSecondary} style={{ marginLeft: 4 }} />
-              </View>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.headerRight} />
-      </View>
-
-      <ScrollView contentContainerStyle={[styles.scrollViewContent, { paddingTop: 20 }]} showsVerticalScrollIndicator={false}>
+      <DetailScreenHeader
+        paddingTop={insets.top}
+        onBack={() => goBackOrReplace(router, '/players')}
+        center={<Text style={styles.title}>球员对比</Text>}
+      />
+      <ScrollView contentContainerStyle={[styles.scrollViewContent, { paddingTop: 12 }]} showsVerticalScrollIndicator={false}>
         {error ? (
           <ErrorState
             message={error instanceof Error ? error.message : '无法获取球员数据'}
@@ -372,7 +327,7 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
           <View style={comparisonStyles.statsSection}>
             <Text style={comparisonStyles.sectionTitle}>{player1BasicStats?.season} 赛季场均数据</Text>
             <View style={comparisonStyles.statsContainer}>
-              <ComparisonStat label="出场场次" player1Value={player1Data.stats.gamesPlayed} player2Value={player2Data.stats.gamesPlayed} highlightHigher={true} />
+              <ComparisonStat label="出场场次" player1Value={player1Data.stats.gamesPlayed} player2Value={player2Data.stats.gamesPlayed} />
               <ComparisonStat label="得分" player1Value={player1Data.stats.points} player2Value={player2Data.stats.points} highlightHigher={true} />
               <ComparisonStat label="篮板" player1Value={player1Data.stats.rebounds} player2Value={player2Data.stats.rebounds} highlightHigher={true} />
               <ComparisonStat label="助攻" player1Value={player1Data.stats.assists} player2Value={player2Data.stats.assists} highlightHigher={true} />
@@ -411,6 +366,7 @@ const PlayerCardContent: React.FC<PlayerCardContentProps> = ({ player }) => (
     <View style={styles.playerTeamRow}>
       <Image source={getTeamImage(player.teamAbbreviation)} style={styles.playerTeamLogo} />
       <Text style={styles.playerTeamName} numberOfLines={1}>{player.teamNameZhCN}</Text>
+      <Ionicons name="chevron-down" size={14} color={COLORS.textSecondary} />
     </View>
   </View>
 );
@@ -421,7 +377,7 @@ interface PlayerCardSkeletonProps {
 
 const PlayerCardSkeleton: React.FC<PlayerCardSkeletonProps> = () => (
   <View style={styles.playerCardContent}>
-    <Skeleton width={80} height={80} borderRadius={40} marginBottom={8} />
+    <Skeleton width={60} height={60} borderRadius={40} marginBottom={8} />
     <Skeleton width={120} height={18} marginBottom={4} />
     <Skeleton width={80} height={14} marginBottom={8} />
     <View style={styles.playerTeamRow}>
@@ -465,14 +421,14 @@ const styles = StyleSheet.create({
     padding: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 200,
+    minHeight: 150,
   },
   playerCardContent: {
     alignItems: 'center',
   },
   playerHeadshot: {
-    width: 80,
-    height: 80,
+    width: 60,
+    height: 60,
     borderRadius: 40,
     marginBottom: 8,
     backgroundColor: COLORS.divider,
@@ -527,63 +483,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.divider,
-    backgroundColor: COLORS.bg,
-    zIndex: 10,
-  },
-  backButton: {
-    padding: 8,
-    marginLeft: -8,
-    width: 40,
-  },
-  headerSelectors: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  selectorButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  selectorName: {
-    color: COLORS.textMain,
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  selectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  selectorTeam: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  vsContainerHeader: {
-    paddingHorizontal: 12,
-  },
-  vsTextHeader: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '800',
-    opacity: 0.5,
-  },
-  headerRight: {
-    width: 40,
-  },
+  title: { color: COLORS.textMain, fontSize: 18, fontWeight: '700' },
 });
 
 const comparisonStyles = StyleSheet.create({

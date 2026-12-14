@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { fetchGames, formatDateForAPI, getChineseDate } from '../src/services/api';
 import { COLORS } from '../src/constants/theme';
-import { GameCard, Game } from '../src/components/GameCard';
+import { Score } from '../src/components/MatchDay';
 import { Skeleton } from '../src/components/Skeleton';
 import { ErrorState } from '../src/components/ErrorState';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,7 +86,7 @@ export default function FullGamesScreen() {
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    queryKey: ['fullGames', formatDateForAPI(selectedDate)],
+    queryKey: ['games', formatDateForAPI(selectedDate), 'all'],
     queryFn: () => fetchGames(selectedDate),
     refetchInterval: (query) => {
       const games = query.state.data?.games || [];
@@ -175,7 +175,7 @@ export default function FullGamesScreen() {
             style={styles.navButton}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="arrow-back" size={24} color={COLORS.textMain} />
+            <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
           </TouchableOpacity>
           <Text style={styles.navTitle}>全部比赛</Text>
           <View style={styles.navButton} />
@@ -298,8 +298,10 @@ export default function FullGamesScreen() {
       ) : (
         <FlatList
           data={sortedAndFilteredGames}
-          renderItem={({ item, index }) => (
-            <GameCard item={item} index={index} isDataLoaded={true} fromScreen="fullgames" />
+          renderItem={({ item }) => (
+            <TouchableOpacity style={styles.gameRow} onPress={() => router.push({ pathname: '/game/[id]', params: { id: item.gameId, from: 'fullgames' } })}>
+              <Score game={item} record />
+            </TouchableOpacity>
           )}
           keyExtractor={(item) => item.gameId}
           contentContainerStyle={styles.list}
@@ -314,7 +316,7 @@ export default function FullGamesScreen() {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>今天没有比赛安排</Text>
+              <Text style={styles.emptyText}>{selectedFilter ? '没有符合筛选条件的比赛' : '这天没有比赛安排'}</Text>
             </View>
           }
         />
@@ -430,6 +432,7 @@ const styles = StyleSheet.create({
     color: COLORS.accent,
     fontWeight: '600',
   },
+  gameRow: { paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
   list: {
     padding: 16,
     paddingTop: 12,

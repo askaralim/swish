@@ -64,6 +64,7 @@ export default function PlayerGamePerformanceScreen() {
   const { data: game, isLoading } = useQuery({
     queryKey: ['gameDetail', id],
     queryFn: () => fetchGameDetail(id),
+    staleTime: query => query.state.data?.gameStatus === 3 ? 300000 : 0,
   });
 
   const playerStats = useMemo(() => findPlayerStats(game, playerId), [game, playerId]);

@@ -107,6 +107,7 @@ export default function TeamDetailScreen() {
   const { data: overview, isLoading: isLoadingOverview, error: overviewError, refetch } = useQuery<TeamOverview>({
     queryKey: ['teamOverview', teamAbbr],
     queryFn: () => fetchTeamOverview(teamAbbr),
+    staleTime: 60000,
   });
 
   const { data: leaders } = useQuery<TeamLeaders>({
@@ -116,7 +117,9 @@ export default function TeamDetailScreen() {
   });
 
   const { 
-    data: scheduleData, 
+    data: scheduleData,
+    isError: scheduleError,
+    refetch: retrySchedule,
     fetchNextPage, 
     hasNextPage, 
     isFetchingNextPage 
@@ -127,14 +130,16 @@ export default function TeamDetailScreen() {
       const { pagination } = lastPage.meta;
       return pagination.page < pagination.pages ? pagination.page + 1 : undefined;
     },
-    enabled: !!overview,
+    enabled: !!teamAbbr && activeTab === 'schedule',
+    staleTime: 60000,
     initialPageParam: 1,
   });
 
   const { data: recentGames } = useQuery({
     queryKey: ['teamRecentGames', teamAbbr],
     queryFn: () => fetchTeamRecentGames(teamAbbr, { limit: 5 }),
-    enabled: !!overview,
+    enabled: !!teamAbbr,
+    staleTime: 300000,
   });
 
   const isDataLoaded = Boolean(!isLoadingOverview && overview);
@@ -197,7 +202,7 @@ export default function TeamDetailScreen() {
           </View>
           </DetailScreenHeader>
         </View>
-        <ScrollView style={{ marginTop: HEADER_EXPANDED_HEIGHT + insets.top + 20 }} contentContainerStyle={{ padding: 16 }}>
+        <ScrollView style={{ marginTop: HEADER_EXPANDED_HEIGHT + insets.top + 12 }} contentContainerStyle={{ padding: 16 }}>
           <Skeleton width="100%" height={120} borderRadius={16} style={{ marginBottom: 24 }} />
           <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
             <Skeleton width={(width - 44) / 2} height={150} borderRadius={12} />
@@ -335,13 +340,13 @@ export default function TeamDetailScreen() {
                 style={[styles.recentGameRow, idx < games.length - 1 && styles.seriesDivider]}
                 onPress={() => game.id && router.push(`/game/${game.id}`)}
               >
-                <Text style={styles.recentGameDate}>{game.dateFormatted?.date || game.date}</Text>
+                <Text numberOfLines={1} style={styles.recentGameDate}>{game.dateFormatted?.shortDate || game.dateFormatted?.date || game.date}</Text>
                 <View style={styles.recentGameMatchup}>
                   <Image source={getTeamImage(opponent?.abbreviation)} style={styles.recentGameLogo} />
-                  <Text style={styles.recentGameOpponent}>{isHome ? 'vs' : '@'} {opponent?.nameZhCN}</Text>
+                  <Text style={styles.recentGameOpponent}>{isHome ? '主' : '客'} {opponent?.nameZhCN}</Text>
                 </View>
                 <Text style={[styles.recentGameResult, { color: resultColor }]}>
-                  {resultText} {game.awayTeam?.score}-{game.homeTeam?.score}
+                  {resultText} {isHome ? game.homeTeam?.score : game.awayTeam?.score}–{opponent?.score}
                 </Text>
               </TouchableOpacity>
             );
@@ -370,10 +375,10 @@ export default function TeamDetailScreen() {
                 style={[styles.recentGameRow, idx < upcomingGames.length - 1 && styles.seriesDivider]}
                 onPress={() => game.id && router.push(`/game/${game.id}`)}
               >
-                <Text style={styles.recentGameDate}>{game.dateFormatted?.date || game.date}</Text>
+                <Text numberOfLines={1} style={styles.recentGameDate}>{game.dateFormatted?.shortDate || game.dateFormatted?.date || game.date}</Text>
                 <View style={styles.recentGameMatchup}>
                   <Image source={getTeamImage(opponent?.abbreviation)} style={styles.recentGameLogo} />
-                  <Text style={styles.recentGameOpponent}>{isHome ? 'vs' : '@'} {opponent?.nameZhCN}</Text>
+                  <Text style={styles.recentGameOpponent}>{isHome ? '主' : '客'} {opponent?.nameZhCN}</Text>
                 </View>
                 <Text style={styles.recentGameTime}>
                   {game.date ? new Date(game.date).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-'}
@@ -438,6 +443,7 @@ export default function TeamDetailScreen() {
 
         <AnimatedSection index={2} visible={isDataLoaded}>
           <View style={styles.section}>
+            <Text style={styles.sectionHeader}>赛季场均</Text>
             {renderStatsGrid()}
           </View>
         </AnimatedSection>
@@ -463,7 +469,7 @@ export default function TeamDetailScreen() {
     <View style={styles.tabContent}>
       <AnimatedSection index={0} visible={isDataLoaded}>
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>球员名单</Text>
+          <Text style={styles.sectionHeader}>球员名单  <Text style={styles.seriesVs}>左右滑动查看更多</Text></Text>
           {renderRoster()}
         </View>
       </AnimatedSection>
@@ -471,6 +477,7 @@ export default function TeamDetailScreen() {
   );
 
   const renderScheduleTab = () => {
+    if (!scheduleData && scheduleError) return <ErrorState message="赛程加载失败" onRetry={() => retrySchedule()} />;
     if (!scheduleData) return <ActivityIndicator size="small" color={COLORS.textSecondary} style={{marginTop: 40}} />;
     const allEvents = scheduleData.pages.flatMap(page => page.data.events || []);
 
@@ -482,19 +489,19 @@ export default function TeamDetailScreen() {
           const homeTeam = competition?.competitors?.find((t: any) => t.homeAway === 'home');
           const awayTeam = competition?.competitors?.find((t: any) => t.homeAway === 'away');
           
-          let resultText = '';
+          const isHome = String(homeTeam?.team?.id) === String(overview.team.id);
+          const opponent = isHome ? awayTeam : homeTeam;
+          let resultText = '—';
           let resultColor = COLORS.textSecondary;
           
           if (status?.completed) {
-            const teamId = overview.team.id;
-            const currentTeamCompetitor = competition?.competitors?.find((t: any) => t.team.id === teamId);
-            const otherTeamCompetitor = competition?.competitors?.find((t: any) => t.team.id !== teamId);
-            
+            const currentTeamCompetitor = isHome ? homeTeam : awayTeam;
+            const otherTeamCompetitor = opponent;
             if (currentTeamCompetitor && otherTeamCompetitor) {
               const currentScore = parseInt(String(currentTeamCompetitor.score?.displayValue || currentTeamCompetitor.score || '0'), 10);
               const otherScore = parseInt(String(otherTeamCompetitor.score?.displayValue || otherTeamCompetitor.score || '0'), 10);
               const won = currentScore > otherScore;
-              resultText = won ? 'W' : 'L';
+              resultText = `${won ? '胜' : '负'} ${currentScore}–${otherScore}`;
               resultColor = won ? COLORS.win : COLORS.loss;
             }
           }
@@ -509,21 +516,21 @@ export default function TeamDetailScreen() {
               >
                 <View style={styles.scheduleDateCol}>
                   <Text style={styles.scheduleDate}>{event.date ? new Date(event.date).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) : '-'}</Text>
-                  <Text style={styles.scheduleStatus}>{status?.description}</Text>
+                  <Text style={styles.scheduleStatus}>{status?.completed ? '完场' : status?.state === 'pre' ? '未开赛' : status?.state === 'in' ? '进行中' : status?.description}</Text>
                 </View>
                 
                 <View style={styles.scheduleMatchup}>
                   <View style={styles.scheduleTeamRow}>
-                    <Image source={getTeamImage(awayTeam?.team?.abbreviation)} style={styles.scheduleLogo} />
-                    <Text style={styles.seriesVs}>@</Text>
-                    <Image source={getTeamImage(homeTeam?.team?.abbreviation)} style={styles.scheduleLogo} />
+                    <Text style={styles.seriesVs}>{isHome ? '主' : '客'}</Text>
+                    <Image source={getTeamImage(opponent?.team?.abbreviation)} style={styles.scheduleLogo} />
+                    <Text style={styles.scheduleOpponent}>{opponent?.team?.nameZhCN || opponent?.team?.abbreviation}</Text>
                   </View>
                 </View>
 
                 <View style={styles.scheduleResult}>
                   {status?.completed ? (
                     <Text style={[styles.scheduleScore, { color: resultColor }]}>
-                      {resultText} {awayTeam?.score}-{homeTeam?.score}
+                      {resultText}
                     </Text>
                   ) : (
                     <Text style={styles.scheduleTime}>{event.date ? new Date(event.date).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-'}</Text>
@@ -563,7 +570,7 @@ export default function TeamDetailScreen() {
               <View style={styles.identityText}>
                 <Text style={styles.teamCity} numberOfLines={1}>{team.cityZhCN || team.city}</Text>
                 <Text style={styles.teamNameMain} numberOfLines={1}>{team.nameZhCN || team.name}</Text>
-                <Text style={styles.teamRecord} numberOfLines={1}>{team.record} • {team.standingSummary}</Text>
+                <Text style={styles.teamRecord} numberOfLines={1}>{[team.record, team.standingSummary].filter(Boolean).join(' · ')}</Text>
               </View>
             </View>
           }
@@ -598,7 +605,7 @@ export default function TeamDetailScreen() {
           { useNativeDriver: false }
         )}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: HEADER_EXPANDED_HEIGHT + insets.top + 20 }}
+        contentContainerStyle={{ paddingTop: HEADER_EXPANDED_HEIGHT + insets.top + 12 }}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={{
@@ -754,13 +761,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   section: {
-    marginBottom: 32,
+    marginBottom: 24,
   },
   sectionHeader: {
     color: COLORS.textMain,
     fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 16,
+    fontWeight: '700',
+    marginBottom: 12,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -1010,7 +1017,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 4,
-    marginBottom: 24,
   },
   recentGameRow: {
     flexDirection: 'row',

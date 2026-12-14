@@ -34,6 +34,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
 
   const { data: teamsData, isLoading: isLoadingTeams, isError: teamsFailed, refetch: retryTeams } = useQuery({
     queryKey: ['teams'],
+    enabled: visible,
     queryFn: fetchTeams,
     staleTime: Infinity,
   });
@@ -43,7 +44,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
   const { data: playersData, isLoading: isLoadingPlayers, isError: rosterFailed, refetch: retryRoster } = useQuery({
     queryKey: ['playersByTeam', selectedTeam],
     queryFn: () => fetchPlayersByTeam(selectedTeam!),
-    enabled: !!selectedTeam,
+    enabled: visible && !!selectedTeam,
     staleTime: Infinity,
   });
 

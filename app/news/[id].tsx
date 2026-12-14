@@ -7,12 +7,11 @@ import {
   Image,
   ActivityIndicator,
   useWindowDimensions,
-  TouchableOpacity,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { DetailScreenHeader } from '../../src/components/DetailScreenHeader';
 import { fetchTranslatedNewsDetail } from '../../src/services/api';
 import { COLORS } from '../../src/constants/theme';
 import { ErrorState } from '../../src/components/ErrorState';
@@ -41,7 +40,9 @@ export default function NewsDetailScreen() {
     }
   };
   const { width } = useWindowDimensions();
-  const imageWidth = width - 48;
+  const imageWidth = width - 32;
+  const header = <DetailScreenHeader paddingTop={insets.top} onBack={goBackToNewsList}
+    center={<Text style={styles.headerTitle}>新闻详情</Text>} />;
 
   const { data, isLoading, error, refetch } = useQuery<{ data: NewsArticle }>({
     queryKey: ['newsDetail', id],
@@ -54,12 +55,8 @@ export default function NewsDetailScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={goBackToNewsList} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
-          </TouchableOpacity>
-        </View>
+      <View style={styles.container}>
+        {header}
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.accent} />
           <Text style={styles.loadingText}>加载中...</Text>
@@ -70,25 +67,18 @@ export default function NewsDetailScreen() {
 
   if (error || !article) {
     return (
-      <ErrorState
-        message={error instanceof Error ? error.message : '无法加载文章'}
-        onRetry={refetch}
-      />
+      <View style={styles.container}>
+        {header}
+        <ErrorState message={error instanceof Error ? error.message : '无法加载文章'} onRetry={refetch} />
+      </View>
     );
   }
 
   const avatarLetter = article.author?.charAt(0) || '?';
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={goBackToNewsList} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>新闻详情</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
+    <View style={styles.container}>
+      {header}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}
@@ -136,32 +126,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: COLORS.divider,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    color: COLORS.textMain,
-    fontSize: 17,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
+  headerTitle: { color: COLORS.textMain, fontSize: 18, fontWeight: '700' },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
+    padding: 16,
   },
   title: {
     fontSize: 22,

@@ -16,7 +16,8 @@ import { fetchTranslatedNews } from '../../src/services/api';
 import { COLORS } from '../../src/constants/theme';
 import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { ErrorState } from '../../src/components/ErrorState';
-import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { DetailScreenHeader } from '../../src/components/DetailScreenHeader';
+import { goBackOrReplace } from '../../src/utils/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface NewsArticle {
@@ -153,7 +154,8 @@ export default function NewsScreen() {
   if (isLoading && !data) {
     return (
       <View style={styles.container}>
-        <ScreenHeader title="NBA 新闻" subtitle="最新动态，尽在掌握" insetsTop={insets.top} />
+        <DetailScreenHeader paddingTop={insets.top} onBack={() => goBackOrReplace(router, '/')}
+          center={<Text style={styles.navTitle}>NBA 新闻</Text>} />
         <View style={styles.loadingContent}>
           <ActivityIndicator size="large" color={COLORS.accent} />
           <Text style={styles.loadingText}>正在加载新闻...</Text>
@@ -173,7 +175,8 @@ export default function NewsScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="NBA 新闻" subtitle="最新动态，尽在掌握" insetsTop={insets.top} />
+      <DetailScreenHeader paddingTop={insets.top} onBack={() => goBackOrReplace(router, '/')}
+          center={<Text style={styles.navTitle}>NBA 新闻</Text>} />
 
       <FlatList
         data={allArticles}
@@ -220,12 +223,14 @@ export default function NewsScreen() {
 }
 
 const styles = StyleSheet.create({
+  navTitle: { color: COLORS.textMain, fontSize: 18, fontWeight: '700' },
   container: {
     flex: 1,
     backgroundColor: COLORS.bg,
   },
   scrollContent: {
     paddingHorizontal: 16,
+    paddingTop: 12,
     paddingBottom: 32,
   },
   newsCard: {

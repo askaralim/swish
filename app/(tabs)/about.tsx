@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { COLORS } from '../../src/constants/theme';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { getTeamImage } from '../../src/utils/teamImages';
 import { getPushOptIn, setPushOptIn } from '../../src/services/pushPreferences';
 import {
@@ -28,7 +28,7 @@ import {
 import { usePostHog } from 'posthog-react-native';
 
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { gameTime, Game, Star, useMatchDay } from '../../src/components/MatchDay';
+import { DayPicker, Score, Game, Star, useMatchDay } from '../../src/components/MatchDay';
 import { fetchGameDetail, fetchPlayerDetails, fetchTeamRecentGames } from '../../src/services/api';
 import { ErrorState } from '../../src/components/ErrorState';
 
@@ -40,7 +40,8 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
   const started = game.gameStatus === 2 || game.gameStatus === 3;
   const find = (id: string) => performers.find(p => String(p.id) === id && String(p.competitionId) === String(game.gameId));
   // Only look up a followed game if the daily list cannot confirm a player's status.
-  const missing = started && players.some(p => !find(p.id));
+  const { ranking } = useMatchDay();
+  const missing = started && !ranking.isLoading && players.some(p => !find(p.id));
   const detail = useQuery<{ boxscore?: { teams: BoxTeam[] } }>({
     queryKey: ['gameDetail', String(game.gameId)],
     queryFn: () => fetchGameDetail(game.gameId),
@@ -49,23 +50,9 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
   });
   const box = detail.data?.boxscore?.teams?.flatMap(t => [...(t.starters || []), ...(t.bench || []), ...(t.didNotPlay || [])]);
   return (
-    <LinearGradient colors={['#203853', '#121D2A', '#14171D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.group}>
+    <View style={styles.group}>
       <TouchableOpacity onPress={() => router.push(`/game/${game.gameId}`)}>
-        <View style={styles.match}>
-          {[game.awayTeam, game.homeTeam].map((team, i) => <React.Fragment key={team.abbreviation}>
-            {i === 1 && <View style={{ alignItems: 'center', flex: 1.55 }}>
-              <Text style={styles.score} numberOfLines={1} adjustsFontSizeToFit>
-                {started ? `${game.awayTeam.score ?? '–'} – ${game.homeTeam.score ?? '–'}` : gameTime(game)}
-              </Text>
-              <Text style={[styles.kicker, game.gameStatus === 2 && { color: '#FF927F' }]}>{started ? gameTime(game) : game.gameStatus === 1 ? '北京时间' : ''}</Text>
-            </View>}
-            <View style={{ alignItems: 'center', flex: 1, gap: 7 }}>
-              <Image source={getTeamImage(team.abbreviation)} style={styles.logo} />
-              <Text style={styles.heading}>{team.nameZhCN || team.abbreviation}</Text>
-              <Text style={styles.caption}>{i ? '主场' : '客场'}</Text>
-            </View>
-          </React.Fragment>)}
-        </View>
+        <Score game={game} />
         <View style={styles.cta}>
           <Text style={styles.kicker}>{game.gameStatus === 3 ? '战报与数据' : game.gameStatus === 2 ? '比赛实况' : '查看对阵'}</Text>
           <Ionicons name="chevron-forward" size={14} color="#B5D9FF" />
@@ -96,7 +83,7 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
           </>}
         </TouchableOpacity>;
       })}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -157,7 +144,7 @@ export default function AboutScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const favorites = useFavorites();
   const client = useQueryClient();
-  const { schedule, games, performers, ranking, date, day, offset, setOffset } = useMatchDay();
+  const { schedule, games, performers, ranking, date } = useMatchDay();
   const list = favorites.data ?? [];
   const unknown = list.filter(f => f.kind === 'player' && !f.teamAbbreviation && !performers.some(p => String(p.id) === f.id));
   const profiles = useQueries({ queries: unknown.map(p => ({
@@ -180,12 +167,12 @@ export default function AboutScreen() {
     } finally { setRefreshing(false); }
   }
   return <View style={styles.container}>
-    <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
-      <Text style={styles.title}>我的关注</Text>
+    <ScreenHeader title="我的关注" insetsTop={insets.top} rightElement={
       <TouchableOpacity accessibilityLabel="设置与关注" style={styles.icon} onPress={() => setSettings(true)}>
-        <Ionicons name="options-outline" size={23} color="white" />
+        <Ionicons name="options-outline" size={23} color={COLORS.textMain} />
       </TouchableOpacity>
-    </View>
+    } />
+    {list.length > 0 && <DayPicker />}
     <ScrollView key={date} contentContainerStyle={styles.contentContainer}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}>
       {favorites.isPending ? <ActivityIndicator /> : favorites.isError ? <ErrorState message="暂时无法读取关注" onRetry={refresh} /> :
@@ -194,17 +181,6 @@ export default function AboutScreen() {
           <Text style={styles.value}>在球队或球员页点亮星标，集中查看赛程、战绩和个人表现。</Text>
           <TouchableOpacity style={styles.action} onPress={() => router.navigate('/teams')}><Text style={styles.link}>浏览球队 ›</Text></TouchableOpacity>
         </View> : <>
-          <View style={styles.bar}>
-            <TouchableOpacity onPress={() => setOffset(0)} accessibilityLabel="回到今天" style={styles.action}>
-              <Text style={styles.heading}>{['前天','昨天','今天','明天','后天'][offset+2]}  <Text style={styles.kicker}>{day.getMonth()+1}月{day.getDate()}日 · 周{'日一二三四五六'[day.getDay()]}</Text></Text>
-            </TouchableOpacity>
-            <View style={{ flexDirection: 'row' }}>
-              {[-1,1].map(n => <TouchableOpacity accessibilityLabel={n < 0 ? '前一天' : '后一天'} key={n} style={styles.arrow}
-                disabled={Math.abs(offset+n)>2} onPress={() => setOffset(offset+n)}>
-                <Ionicons name={n < 0 ? 'chevron-back' : 'chevron-forward'} size={20} color={Math.abs(offset+n)>2 ? COLORS.divider : 'white'} />
-              </TouchableOpacity>)}
-            </View>
-          </View>
           {schedule.isPending && <ActivityIndicator />}
           {(schedule.isError || ranking.isError) && <ErrorState message="比赛数据更新失败" onRetry={refresh} />}
           {groups.map(({ game, items }) => <FollowedGame key={game.gameId} game={game} players={items.filter(f => f.kind === 'player')} performers={performers} />)}
@@ -366,15 +342,11 @@ function Settings({ close }: { close: () => void }) {
 const styles = StyleSheet.create({
   portrait: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated, marginRight: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
-  title: { color: 'white', fontSize: 29, fontWeight: '800', letterSpacing: -0.6 },
+  title: { color: 'white', fontSize: 22, fontWeight: '700', letterSpacing: -0.6 },
   icon: { height: 44, width: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#20232A' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  match: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
-  logo: { width: 58, height: 58 },
-  score: { fontSize: 30, color: 'white', fontVariant: ['tabular-nums'], fontWeight: '800', letterSpacing: -0.8 },
   kicker: { color: '#BDCEE1', lineHeight: 22, fontWeight: '500', fontSize: 14 },
-  cta: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF26', paddingTop: 12, gap: 4, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+  cta: { marginTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF26', paddingTop: 12, gap: 4, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   switcher: { backgroundColor: '#0D0E11', marginHorizontal: 12, borderRadius: 12, padding: 3, flexDirection: 'row', marginBottom: 6 },
   segment: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   fixture: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, marginHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.borderSubtle },
@@ -383,7 +355,7 @@ const styles = StyleSheet.create({
   action: { minHeight: 44, justifyContent: 'center' },
   link: { color: COLORS.accent, fontWeight: '600', fontSize: 15 },
   heading: { fontSize: 18, fontWeight: '700', color: COLORS.textMain },
-  group: { borderRadius: 22, padding: 14, marginBottom: 8 },
+  group: { backgroundColor: COLORS.card, borderRadius: 18, padding: 14, marginBottom: 8 },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
   stat: { width: '10%', color: COLORS.textMain, fontVariant: ['tabular-nums'], textAlign: 'right', fontSize: 16 },
   gis: { width: '17%', color: COLORS.accent, fontWeight: '700' },

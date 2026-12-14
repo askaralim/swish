@@ -11,7 +11,6 @@ import {
   TouchableOpacity, 
   Image, 
   Dimensions, 
-  Platform 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -113,7 +112,7 @@ function DailyBoard() {
       renderItem={({ item: p }) => <View style={styles.dailyRow}>
         <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(`/player/${p.id}`)}>
           {!!p.rank && <Text style={styles.dailyRank}>{p.rank}</Text>}
-          <PlayerPortrait id={p.id} uri={p.headshot} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated }} />
+          <PlayerPortrait id={p.id} uri={p.headshot} style={styles.playerAvatar} />
           <View style={{ flex: 1 }}>
             <Text style={styles.dailyName}>{p.name}</Text>
             <Text style={styles.dailyMeta}>{[p.team, p.sub].filter(Boolean).join(' · ')}</Text>
@@ -188,44 +187,22 @@ function SeasonBoard() {
     const statValue = stat?.displayValue || '-';
     const rank = player.statRank;
 
-    const getRankBadgeColor = () => {
-      if (rank === 1) return '#FCD34D'; // Gold
-      if (rank === 2) return '#D1D5DB'; // Silver
-      if (rank === 3) return '#FED7AA'; // Bronze
-      return 'transparent';
-    };
-
     return (
-      <TouchableOpacity
-        key={`${player.id}-${statName}`}
-        style={styles.playerCard}
-        activeOpacity={0.7}
-        onPress={() => router.push(`/player/${player.id}`)}
-      >
-        <View style={styles.cardRankContainer}>
-          <View style={[styles.rankBadge, rank <= 3 && { backgroundColor: getRankBadgeColor() }]}>
-            <Text style={[styles.rankText, rank <= 3 && { color: '#000' }]}>{rank}</Text>
-          </View>
-        </View>
-
-        <View style={styles.cardAvatarContainer}>
+      <View key={`${player.id}-${statName}`} style={styles.dailyRow}>
+        <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(`/player/${player.id}`)}>
+          <Text style={styles.dailyRank}>{rank}</Text>
           <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerAvatar} />
-        </View>
-
-        <View style={styles.cardInfo}>
-          <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
-          <View style={styles.playerTeamRow}>
-            {player.teamLogo && (
-              <Image source={{ uri: player.teamLogo }} style={styles.teamLogoSmall} />
-            )}
-            <Text style={styles.teamNameSmall} numberOfLines={1}>{player.teamNameZhCN}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.dailyName}>{player.name}</Text>
+            <View style={styles.playerTeamRow}>
+              {player.teamLogo && <Image source={{ uri: player.teamLogo }} style={styles.teamLogoSmall} />}
+              <Text style={styles.dailyMeta}>{player.teamNameZhCN}</Text>
+            </View>
           </View>
-        </View>
-
-        <View style={styles.cardStat}>
-          <Text style={[styles.statValueText, rank === 1 && { color: '#FCD34D' }]}>{statValue}</Text>
-        </View>
-      </TouchableOpacity>
+          <Text style={styles.dailyScore}>{statValue}</Text>
+        </TouchableOpacity>
+        <FavoriteButton kind="player" id={String(player.id)} name={player.name} />
+      </View>
     );
   };
 
@@ -284,6 +261,7 @@ function SeasonBoard() {
     );
   }
 
+  const seasonLabel = data?.metadata?.seasonType === 'Regular Season' ? '常规赛' : data?.metadata?.seasonType;
   const headerSubtitle = showPostseasonStatsToggle
     ? getSeasonSubtitle(
         viewPostseasonStats ? SEASON_TYPES.POSTSEASON : SEASON_TYPES.REGULAR,
@@ -291,8 +269,8 @@ function SeasonBoard() {
       )
     : data?.metadata
       ? leagueDisplay
-        ? `${leagueDisplay} 赛季 • ${data.metadata.seasonType}`
-        : `${data.metadata.season} • ${data.metadata.seasonType}`
+        ? `${leagueDisplay} 赛季 • ${seasonLabel}`
+        : `${data.metadata.season} • ${seasonLabel}`
       : getSeasonSubtitle(SEASON_TYPES.REGULAR, leagueDisplay);
   const emptyTitle = viewPostseasonStats ? '暂无季后赛榜单' : '暂无常规赛榜单';
   const emptyMessage = viewPostseasonStats
@@ -400,7 +378,7 @@ function SeasonBoard() {
 }
 
 const styles = StyleSheet.create({
-  search: { marginHorizontal: 16, marginTop: 12, backgroundColor: COLORS.card, color: COLORS.textMain, fontSize: 16, paddingHorizontal: 14, height: 44, borderRadius: 12 },
+  search: { marginHorizontal: 16, marginTop: 12, backgroundColor: COLORS.card, color: COLORS.textMain, fontSize: 16, paddingHorizontal: 14, minHeight: 44, borderRadius: 12 },
   metrics: { flexDirection: 'row', marginHorizontal: 16 },
   metric: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },
   hint: { color: COLORS.muted, fontSize: 12, paddingVertical: 8 },
@@ -525,56 +503,11 @@ const styles = StyleSheet.create({
   statSection: {
     marginBottom: 20,
   },
-  categories: { paddingHorizontal: 14, gap: 8, paddingVertical: 10 },
+  categories: { paddingHorizontal: 16, gap: 8, paddingVertical: 10 },
   category: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: COLORS.card },
   statCaption: { color: COLORS.muted, marginHorizontal: 16, marginTop: 6, fontSize: 13 },
-  playersGrid: {
-    paddingHorizontal: 12,
-    marginTop: 10,
-  },
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 0.5,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  cardRankContainer: {
-    width: 24,
-    alignItems: 'center',
-  },
-  rankBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rankText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  cardAvatarContainer: {
-    marginHorizontal: 12,
-  },
-  playerAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.header,
-  },
-  cardInfo: {
-    flex: 1,
-  },
-  playerName: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '600',
-  },
+  playersGrid: { paddingHorizontal: 16 },
+  playerAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated },
   playerTeamRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -584,21 +517,6 @@ const styles = StyleSheet.create({
   teamLogoSmall: {
     width: 14,
     height: 14,
-  },
-  teamNameSmall: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  cardStat: {
-    alignItems: 'flex-end',
-    width: 70,
-  },
-  statValueText: {
-    color: COLORS.textMain,
-    fontSize: 18,
-    fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   gpText: {
     color: COLORS.textSecondary,

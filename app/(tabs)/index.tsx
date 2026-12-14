@@ -116,7 +116,7 @@ export default function HomeScreen() {
 
   return (
     <View style={s.screen}>
-      <ScreenHeader title="唰数据" insetsTop={insets.top + 6} rightElement={
+      <ScreenHeader title="唰数据" insetsTop={insets.top} rightElement={
         <TouchableOpacity style={s.action} onPress={() => router.push({ pathname: '/fullgames', params: { offset } })}>
           <Text style={s.meta}>{day.getMonth()+1} 月 {day.getDate()} 日</Text>
           <Ionicons name="calendar-outline" color={COLORS.textMain} size={19} />
@@ -208,7 +208,7 @@ export default function HomeScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
-  content: { paddingHorizontal: 14, paddingBottom: 32 },
+  content: { paddingHorizontal: 16, paddingBottom: 32 },
   active: { paddingTop: 5, paddingBottom: 4 },
   kicker: { color: '#FFC681', fontSize: 12, fontWeight: '700' },
   heroFace: { height: 62, width: 62, borderRadius: 31, backgroundColor: COLORS.cardElevated },

@@ -174,6 +174,7 @@ interface GameDetail {
     dateTime?: string;
   };
   gameEtFormatted?: {
+    time?: string;
     date?: string;
     dateTime?: string;
   };
@@ -235,6 +236,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     // Ensure we don't use cached data when it's live
     staleTime: (query) => {
       const data = query.state.data as GameDetail | undefined;
+      if (data?.gameStatus === 3) return 300000;
       return data?.gameStatus === 2 ? 0 : 5000;
     },
   });
@@ -315,14 +317,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     outputRange: [
       HEADER_EXPANDED_HEIGHT - HEADER_TABS_HEIGHT,
       HEADER_COLLAPSED_HEIGHT - HEADER_TABS_HEIGHT,
-    ],
-    extrapolate: 'clamp',
-  });
-  const scrollContentPaddingTop = scrollY.interpolate({
-    inputRange: [0, 56],
-    outputRange: [
-      HEADER_EXPANDED_HEIGHT + insets.top + 8,
-      HEADER_COLLAPSED_HEIGHT + insets.top + 8,
     ],
     extrapolate: 'clamp',
   });
@@ -415,6 +409,8 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     turnovers[winner] > turnovers[loser]
     ? `${teams[winner].nameZhCN}全场失误 ${turnovers[winner]} 次，${teams[loser].nameZhCN}失误 ${turnovers[loser]} 次。${teams[winner].nameZhCN}最终以 ${teams[winner].score}–${teams[loser].score} 取胜。`
     : null;
+  const scoreLabel = game.gameStatus === 1 ? game.gameEtFormatted?.time || '待定'
+    : game.gameStatus === 6 ? '延期' : `${awayTeam.score ?? '–'} – ${homeTeam.score ?? '–'}`;
   const gameStatusLabel =
     game.gameStatus === 3 ? '已结束' :
     game.gameStatus === 2 ? '' :
@@ -643,14 +639,14 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           <View style={styles.seriesCard}>
             {game.seasonSeries.games.map((g: any, idx: number) => (
               <View key={idx} style={[styles.seriesRow, idx < game.seasonSeries.games.length - 1 && styles.seriesDivider]}>
-                <Text style={styles.seriesDate}>{g.dateFormatted.date}</Text>
+                <Text style={styles.seriesDate} numberOfLines={1}>{g.dateFormatted?.shortDate || g.dateFormatted?.date || '—'}</Text>
                 <View style={styles.seriesContent}>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.seriesTeam, g.winner === 'away' && styles.boldText]}>
-                    {g.awayTeam.nameZhCN || teams.find(t => t.abbreviation === g.awayTeam.abbreviation)?.nameZhCN || g.awayTeam.abbreviation} {g.awayTeam.score}
+                    {g.awayTeam.nameZhCN || teams.find(t => t.abbreviation === g.awayTeam.abbreviation)?.nameZhCN || g.awayTeam.abbreviation} {g.isCompleted ? g.awayTeam.score : ''}
                   </Text>
                   <Text style={styles.seriesVs}>@</Text>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.seriesTeam, g.winner === 'home' && styles.boldText]}>
-                    {g.homeTeam.nameZhCN || teams.find(t => t.abbreviation === g.homeTeam.abbreviation)?.nameZhCN || g.homeTeam.abbreviation} {g.homeTeam.score}
+                    {g.homeTeam.nameZhCN || teams.find(t => t.abbreviation === g.homeTeam.abbreviation)?.nameZhCN || g.homeTeam.abbreviation} {g.isCompleted ? g.homeTeam.score : ''}
                   </Text>
                 </View>
                 <Text style={styles.seriesStatus}>{g.isCompleted ? '已结束' : '未开赛'}</Text>
@@ -1240,7 +1236,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
               <View style={styles.compactScoreLine}>
                 <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.compactTitleLogo} />
                 <Text style={styles.compactScoreText} numberOfLines={1} adjustsFontSizeToFit>
-                  {awayTeam.nameZhCN || awayTeam.abbreviation} {awayTeam.score} - {homeTeam.score} {homeTeam.nameZhCN || homeTeam.abbreviation}
+                  {awayTeam.nameZhCN || awayTeam.abbreviation} {scoreLabel} {homeTeam.nameZhCN || homeTeam.abbreviation}
                 </Text>
                 <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.compactTitleLogo} />
               </View>
@@ -1282,7 +1278,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
 
               <View style={styles.scoreContainer}>
                 <Text style={styles.mainScore} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-                  {awayTeam.score} - {homeTeam.score}
+                  {scoreLabel}
                 </Text>
               </View>
 
@@ -1324,7 +1320,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           { useNativeDriver: false }
         )}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: scrollContentPaddingTop }}
+        contentContainerStyle={{ paddingTop: HEADER_EXPANDED_HEIGHT + insets.top + 12 }}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={{

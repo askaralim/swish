@@ -15,7 +15,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   insetsTop,
   rightElement,
 }) => (
-  <View style={[styles.header, { paddingTop: insetsTop }]}>
+  <View style={[styles.header, { paddingTop: insetsTop + 6 }]}>
     <View style={styles.titleBlock}>
       <Image source={require('../../assets/images/icon-swish-not-rounded.png')} style={styles.logo} />
       <Text style={styles.title}>{title}</Text>
@@ -31,12 +31,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingBottom: 6,
     backgroundColor: COLORS.header,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.divider,
   },
   titleBlock: {
+    minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',

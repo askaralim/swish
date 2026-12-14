@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
@@ -5,7 +6,7 @@ import { fetchGames, apiGet, formatDateForAPI, getChineseDate } from '../service
 import { getTeamImage } from '../utils/teamImages';
 import { COLORS } from '../constants/theme';
 
-type Team = { abbreviation: string; nameZhCN: string; score: number | null };
+type Team = { abbreviation: string; nameZhCN: string; score: number | null; wins?: number; losses?: number };
 export type Game = {
   gameId: string; awayTeam: Team; homeTeam: Team; gameStatus: number;
   gameEtFormatted?: { time?: string }; gameStatusText?: string;
@@ -37,9 +38,13 @@ function useDay() {
   const date = formatDateForAPI(day);
   const selection = { day, date, today, offset, setOffset, setToday };
 
+  const pathname = usePathname();
+  const needsGames = ['/', '/about', '/players'].includes(pathname);
   const schedule = useQuery<{ games: Game[] }>({
     queryKey: ['games', date, 'all'],
     queryFn: () => fetchGames(day),
+    enabled: needsGames,
+    staleTime: 15000,
     refetchInterval: query => query.state.data?.games?.some(g => g.gameStatus === 2) ? 60000 : offset === 0 ? 120000 : false,
   });
   const games = schedule.data?.games || [];
@@ -47,7 +52,8 @@ function useDay() {
   const ranking = useQuery<{ performers?: Star[] }>({
     queryKey: ['todayTopPerformers', date, 'all'],
     queryFn: ({ signal }) => apiGet('/api/v1/nba/todayTopPerformers', { date, scope: 'all', insight: 'false' }, false, signal),
-    enabled: hasFinal || games.some(g => g.gameStatus === 2),
+    enabled: needsGames && (hasFinal || games.some(g => g.gameStatus === 2)),
+    staleTime: 15000,
     refetchInterval: games.some(g => g.gameStatus === 2 || g.gameStatus === 1) ? 60000 : false,
   });
   const performers = (ranking.data?.performers || []).filter(p => p.stats && p.gis != null);
@@ -88,27 +94,31 @@ export function gameTime(game: Game) {
   return `${label} ${game.gameClock || ''}`;
 }
 
-function Side({ team, home }: { team: Team; home?: boolean }) {
+function Side({ team, home, record }: { team: Team; home?: boolean; record?: boolean }) {
   return (
     <View style={[s.side, home && s.reverse]}>
       <Image style={s.logo} source={getTeamImage(team.abbreviation)} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.name, s.flex, home && s.end]}>
-        {team.nameZhCN || team.abbreviation}
-      </Text>
+      <View style={s.flex}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[s.name, home && s.end]}>
+          {team.nameZhCN || team.abbreviation}
+        </Text>
+        {record && team.wins != null && team.losses != null &&
+          <Text style={[s.meta, home && s.end]}>{team.wins}–{team.losses}</Text>}
+      </View>
     </View>
   );
 }
 
-export function Score({ game: g, watched }: { game: Game; watched?: boolean }) {
+export function Score({ game: g, watched, record }: { game: Game; watched?: boolean; record?: boolean }) {
   const playing = g.gameStatus === 2 || g.gameStatus === 3;
   return (
     <View style={s.row}>
-      <Side team={g.awayTeam} />
+      <Side record={record} team={g.awayTeam} />
         <View style={s.middle}>
-          <Text style={s.score}>{playing ? `${g.awayTeam.score ?? '–'}  –  ${g.homeTeam.score ?? '–'}` : gameTime(g)}</Text>
+          <Text style={s.score} numberOfLines={1} adjustsFontSizeToFit>{playing ? `${g.awayTeam.score ?? '–'} – ${g.homeTeam.score ?? '–'}` : gameTime(g)}</Text>
           <Text style={[s.meta, g.gameStatus===2 && s.live]}>{watched ? '★ ' : ''}{g.gameStatus === 2 && '●  '}{playing ? gameTime(g) : g.gameStatus===1 ? '未开赛' : ''}</Text>
         </View>
-      <Side team={g.homeTeam} home />
+      <Side record={record} team={g.homeTeam} home />
     </View>
   );
 }
