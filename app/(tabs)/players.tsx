@@ -2,7 +2,7 @@ import playerNames from '../../src/constants/playerNames.json';
 import { DayPicker, Star, useMatchDay } from '../../src/components/MatchDay';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { getTeamImage } from '../../src/utils/teamImages';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { 
   View, FlatList, TextInput, ActivityIndicator,
   Text, 
@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { fetchPlayerStats, fetchAppConfig } from '../../src/services/api';
 import {
   SEASON_TYPES,
@@ -59,7 +59,10 @@ function DailyBoard() {
   const router = useRouter();
   const [metric, setMetric] = useState<typeof metrics[number]>('gis');
   const [query, setQuery] = useState('');
-  const { performers, games, date, schedule, ranking } = useMatchDay();
+  const { performers, games, date, schedule, ranking, offset, setOffset } = useMatchDay();
+  useFocusEffect(useCallback(() => {
+    if (offset > 0) setOffset(0);
+  }, [offset, setOffset]));
   const term = query.trim().toLowerCase();
   const sorted = performers.filter(p => Number.isFinite(value(p, metric))).sort((a,b) => value(b,metric) - value(a,metric));
   const ranks = new Map<number, number>();
@@ -91,7 +94,7 @@ function DailyBoard() {
   const rows = [...ranked, ...extras].filter(p => [p.name, p.team, p.abbr].join(' ').toLowerCase().includes(term));
   const pending = schedule.isPending || (ranking.isEnabled && ranking.isPending);
   return <>
-    <DayPicker />
+    <DayPicker pastOnly />
     <TextInput style={styles.search} placeholder="搜索英文球员名或当日球队" placeholderTextColor={COLORS.muted}
       autoCorrect={false} clearButtonMode="while-editing" value={query} onChangeText={setQuery} />
     <View style={styles.metrics}>

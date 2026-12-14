@@ -63,12 +63,12 @@ export function useMatchDay() {
   return useContext(DayContext)!;
 }
 
-export function DayPicker({ onChange }: { onChange?: (offset: number) => void }) {
+export function DayPicker({ onChange, pastOnly }: { pastOnly?: boolean; onChange?: (offset: number) => void }) {
   const { today, offset, setOffset } = useMatchDay();
   const changeDay = onChange ?? setOffset;
   return (
     <View style={s.days}>
-        {[-2,-1,0,1,2].map(n => {
+        {(pastOnly ? [-2,-1,0] : [-2,-1,0,1,2]).map(n => {
           const d = new Date(today);
           d.setDate(d.getDate()+n);
           return <TouchableOpacity key={n} onPress={() => changeDay(n)} style={[s.day, offset === n && s.currentDay]}>
@@ -79,7 +79,7 @@ export function DayPicker({ onChange }: { onChange?: (offset: number) => void })
   );
 }
 
-function gameTime(game: Game) {
+export function gameTime(game: Game) {
   if (game.gameStatus === 3) return game.isOvertime ? '加时完场' : '完场';
   if (game.gameStatus === 1) return game.gameEtFormatted?.time || '待定';
   if (game.gameStatus === 6) return '延期';

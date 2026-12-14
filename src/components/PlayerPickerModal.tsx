@@ -51,8 +51,8 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
     const teamAbbr = playersData?.team?.abbreviation || '';
     return roster
       .filter((player: any) => 
-        player.id !== selectedPlayer1Id &&
-        player.id !== selectedPlayer2Id
+        String(player.id) !== selectedPlayer1Id &&
+        String(player.id) !== selectedPlayer2Id
       )
       .map((player: any) => ({
         ...player,
@@ -156,7 +156,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
               <TouchableOpacity 
                 key={player.id} 
                 style={styles.playerRow}
-                onPress={() => onSelectPlayer(player.id)}
+                onPress={() => onSelectPlayer(String(player.id))}
               >
                 <Image source={{ uri: player.headshot }} style={styles.avatar} />
                 <View style={styles.playerInfo}>
