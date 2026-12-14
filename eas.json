@@ -17,7 +17,7 @@
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://nba-stats-api-production.up.railway.app",
+        "EXPO_PUBLIC_API_URL": "https://api.swishinsight.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
@@ -25,7 +25,7 @@
       "autoIncrement": true,
       "environment": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://nba-stats-api-production.up.railway.app",
+        "EXPO_PUBLIC_API_URL": "https://api.swishinsight.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     }

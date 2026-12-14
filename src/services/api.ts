@@ -5,9 +5,7 @@ import type { SeasonMeta } from '../types/player';
 /**
  * API Configuration (single source of truth for REST base URL)
  */
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (__DEV__ ? 'http://192.168.0.103:3000' : 'https://nba-stats-api-production.up.railway.app');
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.swishinsight.com';
 
 /**
  * Parse API response
