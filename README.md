@@ -2,18 +2,20 @@
 
 A premium NBA statistics app for iOS, built with React Native and Expo. Focused on unique insights, clean design, and real-time data.
 
+[第二阶段设计与验收记录](prototype/phase2.md) · [原始交互原型](prototype/swish-home.html)
+
 ## Highlights
 
 - **Swish Score (GIS)** — Proprietary Game Impact Score with tier labels (MVP, Elite, Starter, etc.). Shows who dominated each game at a glance.
 - **Player Performance Cards** — View any player's game stats on a shareable card; save as PNG to your device or share.
 - **AI Game Summary** — Post-game AI match recaps (AI INSIGHTS) for finished games.
-- **Player Comparison** — Side-by-side stat comparison with visual bars (points, rebounds, FG%, etc.).
+- **Player Comparison** — Choose a team and opponent from any daily star to compare same-season averages, shooting percentages and appearances.
 - **Chinese-Localized** — UI and translated NBA news for Chinese-speaking users.
 
 ## Features
 
 ### Games & Live Data
-- **Games Dashboard** — Today's games with real-time status, marquee highlighting, and date navigation.
+- **Games Dashboard** — Followed games first, full future slates and up to ten daily stars with stat-based notes.
 - **Game Details** — Collapsing header, live auto-refresh (10s for live games), period scores, team stats.
 - **Statistical Comparison** — FG%, 3P%, Points in Paint, rebounds, assists, etc., with proportional bars.
 - **Pre-Game Context** — Season series history, injury reports by team.
@@ -21,12 +23,12 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 ### Teams & Players
 - **Team Profiles** — Roster, schedule, recent results, team leaders.
 - **Player Profiles** — Career stats, bio, game logs.
-- **Top Players Leaderboard** — League leaders by category with rank badges.
+- **Top Players Leaderboard** — Daily GIS, points, rebounds and assists for today and the previous two days, plus season categories.
 
 ### News & More
-- **NBA News Feed** — Infinite-scroll feed of translated NBA news.
+- **NBA News** — Translated news via existing deep links.
 - **Conference Standings** — East/West rankings with playoff seeding badges.
-- **About** — Version, legal links (Privacy Policy), data source disclaimer.
+- **我的关注** — Followed matchups, player lines, recent results and upcoming fixtures. Settings manage local favorites, reminder preferences, GIS help and privacy. ECS push delivery is paused.
 
 ### Technical
 - Local team logo assets for fast loading.
@@ -51,10 +53,7 @@ npm install
 ```
 
 ### 2. API Configuration
-Set `API_BASE_URL` in `src/services/api.ts`:
-- **Simulator** — `http://localhost:3000`
-- **Physical Device** — Your local IP (e.g. `http://192.168.x.x:3000`)
-- **Production** — Your deployment URL
+The default in `src/services/api.ts` and the EAS profiles in `eas.json` use `https://api.swishinsight.com` (Swish ECS). To test a local API, override `EXPO_PUBLIC_API_URL` in your local Expo environment. Use the computer’s LAN address on a physical iPhone.
 
 ### 3. Run
 ```bash
@@ -71,8 +70,7 @@ swish/
 │   │   ├── index.tsx    # Games feed
 │   │   ├── teams.tsx    # Standings
 │   │   ├── players.tsx  # Stats leaderboard
-│   │   ├── news.tsx
-│   │   └── about.tsx
+│   │   └── about.tsx    # Following and settings
 │   ├── game/[id].tsx
 │   ├── game/[id]/player/[playerId].tsx  # Performance Card
 │   ├── playerComparison/[id1]/[id2].tsx
@@ -96,8 +94,8 @@ swish/
 - [x] News Feed
 - [x] Player Performance Cards
 - [x] Player Comparison
-- [x] App Store readiness
-- [ ] Search, Favorites, Personalization
+- [x] Daily search and on-device favorites
+- [ ] Complete phase-two iPhone regression before release
 
 ## Related documentation
 
