@@ -10,15 +10,20 @@ import { ErrorState } from '../../src/components/ErrorState';
 import { FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { COLORS } from '../../src/constants/theme';
-import { fetchAppConfig, getChineseDate } from '../../src/services/api';
+import { apiGet, fetchAppConfig, getChineseDate } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
 
 function starInsight(stats: Star['stats']) {
   const { points, rebounds, assists, steals, blocks, turnovers } = stats;
   const doubles = [points, rebounds, assists, steals, blocks].filter(n => Number(n) >= 10).length;
   const [threes, attempts] = String(stats.threePointers).split('-').map(Number);
+  if (Number(points) >= 10 && Number(rebounds) >= 10 && Number(assists) >= 7 && Number(assists) < 10)
+    return `再有${10 - Number(assists)}次助攻就能拿到三双。`;
   if (Number(steals) >= 3 && Number(blocks) >= 3) return `防守端贡献${steals}次抢断和${blocks}次盖帽。`;
   if (doubles >= 3) return '三项数据上双，拿下三双。';
+  const [made, shots] = String(stats.fieldGoals).split('-').map(Number);
+  if (threes >= 4 && attempts >= threes && shots > attempts && made >= threes)
+    return `三分球${attempts}投${threes}中，两分球${shots-attempts}投${made-threes}中。`;
   if (threes >= 5 && attempts >= threes) return `三分球${attempts}投${threes}中，外线拿下${threes * 3}分。`;
   if (Number(assists) >= 8 && Number(turnovers) <= 1 && turnovers != null)
     return `送出${assists}次助攻，${Number(turnovers) === 0 ? '没有失误' : '仅有1次失误'}。`;
@@ -26,7 +31,6 @@ function starInsight(stats: Star['stats']) {
   if (Number(steals) >= 3) return `完成${steals}次抢断，另有${assists}次助攻。`;
   if (Number(assists) >= 10) return `送出${assists}次助攻，直接为队友创造至少${Number(assists)*2}分。`;
   if (Number(rebounds) >= 12) return `抢下${rebounds}个篮板，${doubles === 2 ? '收获两双' : '另有' + assists + '次助攻'}。`;
-  const [made, shots] = String(stats.fieldGoals).split('-').map(Number);
   if (shots >= made && made > 0) return `${shots}投${made}中，命中率${Math.round(made / shots * 100)}%。`;
   return `贡献${points ?? '—'}分、${rebounds ?? '—'}篮板和${assists ?? '—'}助攻。`;
 }
@@ -44,6 +48,16 @@ export default function HomeScreen() {
   const title = offset === 0 ? '今日' : offset === -1 ? '昨日' : offset === 1 ? '明日' : `${day.getMonth()+1}/${day.getDate()}`;
   const config = useQuery({ queryKey: ['appConfig'], queryFn: fetchAppConfig, staleTime: 1800000 });
   const stars = performers.slice(0, 10);
+  // Keep rankings and live scores independent of the slower editorial request.
+  const finals = games.filter(g => g.gameStatus === 3).map(g => String(g.gameId));
+  const finishedStars = stars.filter(p => finals.includes(String(p.competitionId)));
+  const { data: notes } = useQuery<{ performers: (Star & { insight?: string })[] }>({
+    queryKey: ['starBriefs', date, finishedStars.map(p => [p.competitionId, p.id, p.stats])],
+    queryFn: ({ signal }) => apiGet('/api/v1/nba/todayTopPerformers', { date, scope: 'briefs' }, false, signal),
+    enabled: finishedStars.length > 0,
+    staleTime: 5 * 60000,
+    retry: false,
+  });
   const [previousDate, setPreviousDate] = useState(date);
   if (previousDate !== date) {
     setPreviousDate(date);
@@ -128,7 +142,9 @@ export default function HomeScreen() {
                   <FavoriteButton kind="player" id={String(p.id)} name={p.name} teamAbbreviation={p.teamAbbreviation} />
                 </View>
                 <View style={s.row}>
-                  <Text style={s.insight}>{starInsight(p.stats)}</Text>
+                  <Text style={s.insight}>{notes?.performers.find(note =>
+                    String(note.id) === String(p.id) && String(note.competitionId) === String(p.competitionId)
+                  )?.insight || starInsight(p.stats)}</Text>
                   <TouchableOpacity style={s.compare} accessibilityLabel={`对比${p.name}的赛季数据`} onPress={() => setCompare(p)}>
                     <Ionicons name="git-compare-outline" size={15} color={COLORS.accent} />
                     <Text style={s.link}>对比</Text>
