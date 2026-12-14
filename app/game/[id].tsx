@@ -388,6 +388,11 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   if (!game) return null;
 
   const { homeTeam, awayTeam } = game;
+  const teams = [awayTeam, homeTeam];
+  const summary = teams.reduce((text: string, team) => {
+    if (!team.nameZhCN || !team.name) return text;
+    return text.replaceAll(`${team.city} ${team.name}`, team.nameZhCN).replaceAll(team.name, team.nameZhCN);
+  }, summaryData?.summary || '');
   const isScheduled = Number(game.gameStatus) === 1 || Number(game.gameStatus) === 6;
   const isFinished = Number(game.gameStatus) === 3;
   const periods = Array.from({ length: Math.max(4, awayTeam.periods?.length ?? 0, homeTeam.periods?.length ?? 0) }, (_,i) => i+1);
@@ -628,12 +633,12 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
               <View key={idx} style={[styles.seriesRow, idx < game.seasonSeries.games.length - 1 && styles.seriesDivider]}>
                 <Text style={styles.seriesDate}>{g.dateFormatted.date}</Text>
                 <View style={styles.seriesContent}>
-                  <Text style={[styles.seriesTeam, g.winner === 'away' && styles.boldText]}>
-                    {g.awayTeam.abbreviation} {g.awayTeam.score}
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.seriesTeam, g.winner === 'away' && styles.boldText]}>
+                    {g.awayTeam.nameZhCN || teams.find(t => t.abbreviation === g.awayTeam.abbreviation)?.nameZhCN || g.awayTeam.abbreviation} {g.awayTeam.score}
                   </Text>
                   <Text style={styles.seriesVs}>@</Text>
-                  <Text style={[styles.seriesTeam, g.winner === 'home' && styles.boldText]}>
-                    {g.homeTeam.abbreviation} {g.homeTeam.score}
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.seriesTeam, g.winner === 'home' && styles.boldText]}>
+                    {g.homeTeam.nameZhCN || teams.find(t => t.abbreviation === g.homeTeam.abbreviation)?.nameZhCN || g.homeTeam.abbreviation} {g.homeTeam.score}
                   </Text>
                 </View>
                 <Text style={styles.seriesStatus}>{g.isCompleted ? '已结束' : '未开赛'}</Text>
@@ -784,8 +789,8 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                   <Skeleton width="95%" height={20} />
                   <Text style={styles.aiLoadingText}>正在生成 AI 比赛总结...</Text>
                 </View>
-              ) : summaryData?.summary ? (
-                <Text style={styles.aiText}>{summaryData.summary}</Text>
+              ) : summary ? (
+                <Text style={styles.aiText}>{summary}</Text>
               ) : (
                 <Text style={styles.aiText}>暂无 AI 总结</Text>
               )}
@@ -1220,8 +1225,8 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             <View style={styles.compactScore}>
               <View style={styles.compactScoreLine}>
                 <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.compactTitleLogo} />
-                <Text style={styles.compactScoreText} numberOfLines={1}>
-                  {awayTeam.abbreviation} {awayTeam.score} - {homeTeam.score} {homeTeam.abbreviation}
+                <Text style={styles.compactScoreText} numberOfLines={1} adjustsFontSizeToFit>
+                  {awayTeam.nameZhCN || awayTeam.abbreviation} {awayTeam.score} - {homeTeam.score} {homeTeam.nameZhCN || homeTeam.abbreviation}
                 </Text>
                 <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.compactTitleLogo} />
               </View>

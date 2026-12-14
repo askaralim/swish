@@ -25,6 +25,20 @@ type Star = {
   stats: Partial<Record<keyof typeof columns, number | string>>;
 };
 
+function starInsight(stats: Star['stats']) {
+  const { points, rebounds, assists, steals, blocks, turnovers } = stats;
+  const doubles = [points, rebounds, assists, steals, blocks].filter(n => Number(n) >= 10).length;
+  const [threes, attempts] = String(stats.threePointers).split('-').map(Number);
+  if (Number(steals) >= 3 && Number(blocks) >= 3) return `防守端也有${steals}次抢断和${blocks}次盖帽。`;
+  if (doubles === 3) return '三项数据上双，拿下三双。';
+  if (threes >= 5 && attempts >= threes) return `三分球${attempts}投${threes}中，外线拿下${threes * 3}分。`;
+  if (Number(assists) >= 8 && Number(turnovers) <= 1 && turnovers != null)
+    return `送出${assists}次助攻，${Number(turnovers) === 0 ? '全场零失误' : '仅有1次失误'}。`;
+  const [made, shots] = String(stats.fieldGoals).split('-').map(Number);
+  if (shots >= made && made > 0) return `全场${shots}投${made}中，命中率${Math.round(made / shots * 100)}%。`;
+  return '';
+}
+
 function gameTime(game: Game) {
   if (game.gameStatus === 3) return game.isOvertime ? '加时完场' : '完场';
   if (game.gameStatus === 1) return game.gameEtFormatted?.time || '待定';
@@ -96,6 +110,7 @@ export default function HomeScreen() {
     refetchInterval: hasFinal && games.some(g => g.gameStatus === 2 || g.gameStatus === 1) ? 60000 : false,
   });
   const stars = (ranking.data?.performers || []).filter(p => p.stats && p.gis != null).slice(0, 10);
+  const insight = !selected && stars.length ? starInsight(stars[0].stats) : '';
   const watched = (game: Game) => favorites.some(f => f.kind === 'team'
     ? [game.homeTeam.abbreviation, game.awayTeam.abbreviation].includes(f.id)
     : stars.some(p => String(p.id) === f.id && String(p.competitionId) === String(game.gameId)));
@@ -157,19 +172,22 @@ export default function HomeScreen() {
           {pair.length === 2 && <Comparison pair={pair} />}
           <View style={s.panel}>
             {stars.slice(0, expanded ? 10 : 5).map((p,i) => (
-              <View key={p.id} style={[s.star, (selected ? selected.includes(p.id) : i === 0) && s.active]}>
-                <TouchableOpacity style={s.identity} onPress={() => choose(p)}>
-                  <Text style={[s.rank, i === 0 && s.link]}>{stars.findIndex(x => x.gis === p.gis)+1}</Text>
-                  <Image style={s.face} source={config.data?.showPlayerHeadshots && p.headshot ? {uri:p.headshot} : getTeamImage(p.teamAbbreviation)} />
-                  <View style={s.flex}>
-                    <Text numberOfLines={1} style={s.name}>{p.name}</Text>
-                    <Text numberOfLines={1} style={s.meta}>{p.teamNameZhCN || p.teamAbbreviation} · {p.stats.points}分  {p.stats.rebounds}板  {p.stats.assists}助</Text>
-                  </View>
-                  <Text style={s.value}>{Number(p.gis).toFixed(1)}</Text>
-                </TouchableOpacity>
-                {selected ? <TouchableOpacity style={s.check} onPress={() => choose(p)}>
-                  <Ionicons name={selected.includes(p.id) ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={COLORS.accent} />
-                </TouchableOpacity> : <FavoriteButton kind="player" id={String(p.id)} name={p.name} />}
+              <View key={p.id} style={[s.entry, (selected ? selected.includes(p.id) : i === 0) && s.active]}>
+                <View style={s.star}>
+                  <TouchableOpacity style={s.identity} onPress={() => choose(p)}>
+                    <Text style={[s.rank, i === 0 && s.link]}>{stars.findIndex(x => x.gis === p.gis)+1}</Text>
+                    <Image style={s.face} source={config.data?.showPlayerHeadshots && p.headshot ? {uri:p.headshot} : getTeamImage(p.teamAbbreviation)} />
+                    <View style={s.flex}>
+                      <Text numberOfLines={1} style={s.name}>{p.name}</Text>
+                      <Text numberOfLines={1} style={s.meta}>{p.teamNameZhCN || p.teamAbbreviation} · {p.stats.points}分  {p.stats.rebounds}板  {p.stats.assists}助</Text>
+                    </View>
+                    <Text style={s.value}>{Number(p.gis).toFixed(1)}</Text>
+                  </TouchableOpacity>
+                  {selected ? <TouchableOpacity style={s.check} onPress={() => choose(p)}>
+                    <Ionicons name={selected.includes(p.id) ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={COLORS.accent} />
+                  </TouchableOpacity> : <FavoriteButton kind="player" id={String(p.id)} name={p.name} />}
+                </View>
+                {i === 0 && !!insight && <Text style={s.insight}>{insight}</Text>}
               </View>
             ))}
           </View>
@@ -218,7 +236,9 @@ const s = StyleSheet.create({
   meta: { color: COLORS.muted, fontSize: 12, lineHeight: 18, fontWeight: '500' },
   link: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
   panel: { backgroundColor: COLORS.cardMuted, borderRadius: 18, overflow: 'hidden' },
-  star: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.borderSubtle },
+  star: { flexDirection: 'row', alignItems: 'center' },
+  insight: { marginLeft: 76, marginRight: 12, marginTop: -6, marginBottom: 9, fontSize: 13, lineHeight: 18, color: '#B9DEFA' },
+  entry: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.borderSubtle },
   identity: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 8, gap: 8 },
   rank: { width: 16, fontWeight: '700', color: COLORS.muted, textAlign: 'center' },
   face: { height: 36, width: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated },

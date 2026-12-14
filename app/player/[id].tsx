@@ -399,7 +399,7 @@ export default function PlayerDetailScreen() {
                       <Text style={styles.logDate}>{event.gameDate ? new Date(event.gameDate).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) : '-'}</Text>
                       <View style={styles.logMatchup}>
                         <Image source={getTeamImage(event.opponent?.abbreviation)} style={styles.logTeamLogo} />
-                        <Text style={styles.logOpponent}>{event.atVs === 'at' ? '@' : 'vs'} {event.opponent?.abbreviation || '-'}</Text>
+                        <Text style={styles.logOpponent}>{event.atVs === 'at' ? '@' : 'vs'} {event.opponent?.nameZhCN || event.opponent?.abbreviation || '-'}</Text>
                       </View>
                     </View>
                     
@@ -448,7 +448,7 @@ export default function PlayerDetailScreen() {
                     <Image source={getTeamImage(details.team.abbreviation)} style={styles.teamLogo} />
                   )}
                   <Text style={styles.teamName} numberOfLines={1}>
-                    {details.team?.cityZhCN} {details.team?.nameZhCN || 'Free Agent'}
+                    {details.team?.cityZhCN} {details.team?.nameZhCN || details.team?.abbreviation || '自由球员'}
                   </Text>
                 </View>
                 <Text style={styles.playerNameMain} numberOfLines={1}>{details.name}</Text>
