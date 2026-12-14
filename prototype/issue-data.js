@@ -189,7 +189,12 @@ const players = [
   "threePointers": "2-6",
   "freeThrows": "8-9",
   "min": "39",
-  "pm": "+10"
+  "pm": "+10",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "13",
+  "jersey": "1",
+  "starter": true
  },
  {
   "id": "4017837",
@@ -206,7 +211,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "2-2",
   "min": "36",
-  "pm": "+17"
+  "pm": "+17",
+  "fouls": "5",
+  "oreb": "9",
+  "dreb": "7",
+  "jersey": "40",
+  "starter": true
  },
  {
   "id": "5142620",
@@ -223,7 +233,12 @@ const players = [
   "threePointers": "7-10",
   "freeThrows": "7-8",
   "min": "38",
-  "pm": "-5"
+  "pm": "-5",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "5",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "4684740",
@@ -240,7 +255,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "3-3",
   "min": "38",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "2",
+  "oreb": "4",
+  "dreb": "3",
+  "jersey": "1",
+  "starter": true
  },
  {
   "id": "4065648",
@@ -257,7 +277,12 @@ const players = [
   "threePointers": "5-13",
   "freeThrows": "11-13",
   "min": "38",
-  "pm": "+11"
+  "pm": "+11",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "5",
+  "jersey": "0",
+  "starter": true
  },
  {
   "id": "4396909",
@@ -274,7 +299,12 @@ const players = [
   "threePointers": "6-8",
   "freeThrows": "10-11",
   "min": "34",
-  "pm": "+21"
+  "pm": "+21",
+  "fouls": "5",
+  "oreb": "0",
+  "dreb": "6",
+  "jersey": "23",
+  "starter": true
  },
  {
   "id": "4278073",
@@ -291,7 +321,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "6-7",
   "min": "36",
-  "pm": "-5"
+  "pm": "-5",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "2",
+  "starter": true
  },
  {
   "id": "4433134",
@@ -308,7 +343,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "6-7",
   "min": "35",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "4",
+  "oreb": "7",
+  "dreb": "7",
+  "jersey": "4",
+  "starter": true
  },
  {
   "id": "5174983",
@@ -325,7 +365,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "7-12",
   "min": "33",
-  "pm": "+11"
+  "pm": "+11",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "10",
+  "jersey": "15",
+  "starter": true
  },
  {
   "id": "3908845",
@@ -342,7 +387,12 @@ const players = [
   "threePointers": "2-4",
   "freeThrows": "1-2",
   "min": "33",
-  "pm": "-13"
+  "pm": "-13",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "9",
+  "jersey": "20",
+  "starter": true
  },
  {
   "id": "4278104",
@@ -359,7 +409,12 @@ const players = [
   "threePointers": "3-6",
   "freeThrows": "5-7",
   "min": "34",
-  "pm": "-10"
+  "pm": "-10",
+  "fouls": "4",
+  "oreb": "0",
+  "dreb": "7",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "5107968",
@@ -376,7 +431,12 @@ const players = [
   "threePointers": "5-7",
   "freeThrows": "0-0",
   "min": "24",
-  "pm": "+14"
+  "pm": "+14",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "17",
+  "starter": false
  },
  {
   "id": "4869780",
@@ -393,7 +453,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "6-8",
   "min": "28",
-  "pm": "+10"
+  "pm": "+10",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "9",
+  "jersey": "22",
+  "starter": false
  },
  {
   "id": "3202",
@@ -410,7 +475,12 @@ const players = [
   "threePointers": "1-7",
   "freeThrows": "5-7",
   "min": "38",
-  "pm": "+5"
+  "pm": "+5",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "7",
+  "starter": true
  },
  {
   "id": "3149673",
@@ -427,7 +497,12 @@ const players = [
   "threePointers": "2-5",
   "freeThrows": "5-5",
   "min": "30",
-  "pm": "+13"
+  "pm": "+13",
+  "fouls": "1",
+  "oreb": "3",
+  "dreb": "2",
+  "jersey": "43",
+  "starter": true
  },
  {
   "id": "3134908",
@@ -444,7 +519,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "33",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "4",
+  "oreb": "4",
+  "dreb": "9",
+  "jersey": "19",
+  "starter": true
  },
  {
   "id": "4871144",
@@ -461,7 +541,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "33",
-  "pm": "+5"
+  "pm": "+5",
+  "fouls": "5",
+  "oreb": "2",
+  "dreb": "6",
+  "jersey": "28",
+  "starter": true
  },
  {
   "id": "3064440",
@@ -478,7 +563,12 @@ const players = [
   "threePointers": "3-8",
   "freeThrows": "5-7",
   "min": "32",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "8",
+  "jersey": "8",
+  "starter": true
  },
  {
   "id": "4432822",
@@ -495,7 +585,12 @@ const players = [
   "threePointers": "3-3",
   "freeThrows": "1-1",
   "min": "28",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "3",
+  "oreb": "2",
+  "dreb": "5",
+  "jersey": "35",
+  "starter": true
  },
  {
   "id": "3064514",
@@ -512,7 +607,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "8-10",
   "min": "32",
-  "pm": "-11"
+  "pm": "-11",
+  "fouls": "4",
+  "oreb": "1",
+  "dreb": "7",
+  "jersey": "30",
+  "starter": true
  },
  {
   "id": "3913176",
@@ -529,7 +629,12 @@ const players = [
   "threePointers": "1-5",
   "freeThrows": "5-6",
   "min": "41",
-  "pm": "-9"
+  "pm": "-9",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "6",
+  "jersey": "7",
+  "starter": true
  },
  {
   "id": "4432194",
@@ -546,7 +651,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "0-0",
   "min": "27",
-  "pm": "+1"
+  "pm": "+1",
+  "fouls": "5",
+  "oreb": "8",
+  "dreb": "1",
+  "jersey": "20",
+  "starter": true
  },
  {
   "id": "4395628",
@@ -563,7 +673,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "1-2",
   "min": "35",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "1",
+  "jersey": "1",
+  "starter": true
  },
  {
   "id": "4898371",
@@ -580,7 +695,12 @@ const players = [
   "threePointers": "2-2",
   "freeThrows": "2-2",
   "min": "24",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "5",
+  "oreb": "1",
+  "dreb": "5",
+  "jersey": "42",
+  "starter": false
  },
  {
   "id": "4684272",
@@ -597,7 +717,12 @@ const players = [
   "threePointers": "3-5",
   "freeThrows": "6-7",
   "min": "36",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "5",
+  "jersey": "14",
+  "starter": true
  },
  {
   "id": "4396907",
@@ -614,7 +739,12 @@ const players = [
   "threePointers": "1-5",
   "freeThrows": "3-5",
   "min": "38",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "4",
+  "jersey": "10",
+  "starter": true
  },
  {
   "id": "5107199",
@@ -631,7 +761,12 @@ const players = [
   "threePointers": "5-9",
   "freeThrows": "6-6",
   "min": "33",
-  "pm": "-14"
+  "pm": "-14",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "1",
+  "jersey": "24",
+  "starter": true
  },
  {
   "id": "4683750",
@@ -648,7 +783,12 @@ const players = [
   "threePointers": "3-7",
   "freeThrows": "0-0",
   "min": "28",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "15",
+  "starter": false
  },
  {
   "id": "4065804",
@@ -665,7 +805,12 @@ const players = [
   "threePointers": "4-6",
   "freeThrows": "2-2",
   "min": "30",
-  "pm": "+20"
+  "pm": "+20",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "30",
+  "starter": false
  },
  {
   "id": "4278067",
@@ -682,7 +827,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "3-4",
   "min": "24",
-  "pm": "+6"
+  "pm": "+6",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "5",
+  "jersey": "9",
+  "starter": false
  },
  {
   "id": "5061589",
@@ -699,7 +849,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "2-3",
   "min": "19",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "3",
+  "oreb": "3",
+  "dreb": "7",
+  "jersey": "21",
+  "starter": true
  },
  {
   "id": "4845367",
@@ -716,7 +871,12 @@ const players = [
   "threePointers": "1-6",
   "freeThrows": "4-8",
   "min": "40",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "4",
+  "oreb": "1",
+  "dreb": "5",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "4576086",
@@ -733,7 +893,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "3-4",
   "min": "23",
-  "pm": "+17"
+  "pm": "+17",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "11",
+  "starter": false
  },
  {
   "id": "4900671",
@@ -750,7 +915,12 @@ const players = [
   "threePointers": "1-2",
   "freeThrows": "3-4",
   "min": "35",
-  "pm": "+4"
+  "pm": "+4",
+  "fouls": "4",
+  "oreb": "2",
+  "dreb": "3",
+  "jersey": "25",
+  "starter": true
  },
  {
   "id": "4066648",
@@ -767,7 +937,12 @@ const players = [
   "threePointers": "2-6",
   "freeThrows": "0-0",
   "min": "33",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "6",
+  "jersey": "28",
+  "starter": true
  },
  {
   "id": "4711294",
@@ -784,7 +959,12 @@ const players = [
   "threePointers": "3-10",
   "freeThrows": "1-1",
   "min": "37",
-  "pm": "+15"
+  "pm": "+15",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "6",
+  "jersey": "14",
+  "starter": true
  },
  {
   "id": "4683778",
@@ -801,7 +981,12 @@ const players = [
   "threePointers": "4-6",
   "freeThrows": "1-1",
   "min": "30",
-  "pm": "+6"
+  "pm": "+6",
+  "fouls": "4",
+  "oreb": "1",
+  "dreb": "1",
+  "jersey": "3",
+  "starter": true
  },
  {
   "id": "3078576",
@@ -818,7 +1003,12 @@ const players = [
   "threePointers": "3-10",
   "freeThrows": "3-3",
   "min": "36",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "9",
+  "starter": true
  },
  {
   "id": "4397189",
@@ -835,7 +1025,12 @@ const players = [
   "threePointers": "0-3",
   "freeThrows": "0-0",
   "min": "24",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "9",
+  "jersey": "25",
+  "starter": true
  },
  {
   "id": "4684742",
@@ -852,7 +1047,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "1-2",
   "min": "30",
-  "pm": "-16"
+  "pm": "-16",
+  "fouls": "3",
+  "oreb": "2",
+  "dreb": "6",
+  "jersey": "9",
+  "starter": true
  },
  {
   "id": "4278355",
@@ -869,7 +1069,12 @@ const players = [
   "threePointers": "1-3",
   "freeThrows": "0-0",
   "min": "18",
-  "pm": "+1"
+  "pm": "+1",
+  "fouls": "2",
+  "oreb": "3",
+  "dreb": "1",
+  "jersey": "1",
+  "starter": false
  },
  {
   "id": "4395724",
@@ -886,7 +1091,12 @@ const players = [
   "threePointers": "1-5",
   "freeThrows": "5-5",
   "min": "33",
-  "pm": "-8"
+  "pm": "-8",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "4",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "2991350",
@@ -903,7 +1113,12 @@ const players = [
   "threePointers": "1-6",
   "freeThrows": "6-8",
   "min": "30",
-  "pm": "+11"
+  "pm": "+11",
+  "fouls": "3",
+  "oreb": "2",
+  "dreb": "5",
+  "jersey": "9",
+  "starter": true
  },
  {
   "id": "4395630",
@@ -920,7 +1135,12 @@ const players = [
   "threePointers": "2-5",
   "freeThrows": "2-3",
   "min": "38",
-  "pm": "+14"
+  "pm": "+14",
+  "fouls": "2",
+  "oreb": "2",
+  "dreb": "3",
+  "jersey": "24",
+  "starter": true
  },
  {
   "id": "4395712",
@@ -937,7 +1157,12 @@ const players = [
   "threePointers": "3-7",
   "freeThrows": "0-0",
   "min": "38",
-  "pm": "+22"
+  "pm": "+22",
+  "fouls": "4",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "2",
+  "starter": true
  },
  {
   "id": "3936099",
@@ -954,7 +1179,12 @@ const players = [
   "threePointers": "4-5",
   "freeThrows": "0-2",
   "min": "32",
-  "pm": "-1"
+  "pm": "-1",
+  "fouls": "3",
+  "oreb": "2",
+  "dreb": "1",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "4397882",
@@ -971,7 +1201,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "4-6",
   "min": "21",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "3",
+  "oreb": "5",
+  "dreb": "3",
+  "jersey": "35",
+  "starter": false
  },
  {
   "id": "5144091",
@@ -988,7 +1223,12 @@ const players = [
   "threePointers": "2-4",
   "freeThrows": "4-4",
   "min": "23",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "5",
+  "oreb": "1",
+  "dreb": "4",
+  "jersey": "0",
+  "starter": true
  },
  {
   "id": "4871145",
@@ -1005,7 +1245,12 @@ const players = [
   "threePointers": "1-5",
   "freeThrows": "2-2",
   "min": "26",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "2",
+  "jersey": "3",
+  "starter": true
  },
  {
   "id": "2991230",
@@ -1022,7 +1267,12 @@ const players = [
   "threePointers": "1-6",
   "freeThrows": "0-0",
   "min": "34",
-  "pm": "+13"
+  "pm": "+13",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "5",
+  "starter": true
  },
  {
   "id": "5101761",
@@ -1039,7 +1289,12 @@ const players = [
   "threePointers": "4-11",
   "freeThrows": "2-2",
   "min": "30",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "5",
+  "jersey": "0",
+  "starter": true
  },
  {
   "id": "4593841",
@@ -1056,7 +1311,12 @@ const players = [
   "threePointers": "4-7",
   "freeThrows": "0-0",
   "min": "30",
-  "pm": "+17"
+  "pm": "+17",
+  "fouls": "4",
+  "oreb": "0",
+  "dreb": "5",
+  "jersey": "55",
+  "starter": false
  },
  {
   "id": "4395625",
@@ -1073,7 +1333,12 @@ const players = [
   "threePointers": "2-5",
   "freeThrows": "4-6",
   "min": "29",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "9",
+  "starter": true
  },
  {
   "id": "4351852",
@@ -1090,7 +1355,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "1-2",
   "min": "28",
-  "pm": "+6"
+  "pm": "+6",
+  "fouls": "5",
+  "oreb": "2",
+  "dreb": "5",
+  "jersey": "4",
+  "starter": true
  },
  {
   "id": "4432639",
@@ -1107,7 +1377,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "3-3",
   "min": "34",
-  "pm": "+4"
+  "pm": "+4",
+  "fouls": "4",
+  "oreb": "2",
+  "dreb": "7",
+  "jersey": "10",
+  "starter": true
  },
  {
   "id": "2990984",
@@ -1124,7 +1399,12 @@ const players = [
   "threePointers": "4-7",
   "freeThrows": "0-0",
   "min": "18",
-  "pm": "+13"
+  "pm": "+13",
+  "fouls": "5",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "7",
+  "starter": true
  },
  {
   "id": "5061568",
@@ -1141,7 +1421,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "1-4",
   "min": "31",
-  "pm": "+6"
+  "pm": "+6",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "6",
+  "jersey": "11",
+  "starter": false
  },
  {
   "id": "5258459",
@@ -1158,7 +1443,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "3-5",
   "min": "15",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "23",
+  "starter": false
  },
  {
   "id": "5241364",
@@ -1175,7 +1465,12 @@ const players = [
   "threePointers": "3-6",
   "freeThrows": "0-0",
   "min": "24",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "14",
+  "starter": false
  },
  {
   "id": "4712896",
@@ -1192,7 +1487,12 @@ const players = [
   "threePointers": "2-4",
   "freeThrows": "3-4",
   "min": "28",
-  "pm": "+1"
+  "pm": "+1",
+  "fouls": "6",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "21",
+  "starter": false
  },
  {
   "id": "4432170",
@@ -1209,7 +1509,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "2-4",
   "min": "25",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "4",
+  "oreb": "2",
+  "dreb": "4",
+  "jersey": "23",
+  "starter": false
  },
  {
   "id": "2530530",
@@ -1226,7 +1531,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "2-2",
   "min": "18",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "2",
+  "jersey": "9",
+  "starter": false
  },
  {
   "id": "4397136",
@@ -1243,7 +1553,12 @@ const players = [
   "threePointers": "1-2",
   "freeThrows": "4-4",
   "min": "16",
-  "pm": "+21"
+  "pm": "+21",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "41",
+  "starter": false
  },
  {
   "id": "2990992",
@@ -1260,7 +1575,12 @@ const players = [
   "threePointers": "1-5",
   "freeThrows": "1-1",
   "min": "23",
-  "pm": "-21"
+  "pm": "-21",
+  "fouls": "1",
+  "oreb": "2",
+  "dreb": "1",
+  "jersey": "36",
+  "starter": false
  },
  {
   "id": "4277813",
@@ -1277,7 +1597,12 @@ const players = [
   "threePointers": "1-3",
   "freeThrows": "1-1",
   "min": "24",
-  "pm": "+15"
+  "pm": "+15",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "2",
+  "jersey": "2",
+  "starter": false
  },
  {
   "id": "3133603",
@@ -1294,7 +1619,12 @@ const players = [
   "threePointers": "2-8",
   "freeThrows": "2-2",
   "min": "31",
-  "pm": "+5"
+  "pm": "+5",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "4",
+  "jersey": "10",
+  "starter": false
  },
  {
   "id": "6440",
@@ -1311,7 +1641,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "1-2",
   "min": "15",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "4",
+  "jersey": "23",
+  "starter": false
  },
  {
   "id": "4397688",
@@ -1328,7 +1663,12 @@ const players = [
   "threePointers": "2-7",
   "freeThrows": "4-4",
   "min": "34",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "4",
+  "jersey": "7",
+  "starter": true
  },
  {
   "id": "4683689",
@@ -1345,7 +1685,12 @@ const players = [
   "threePointers": "1-2",
   "freeThrows": "0-0",
   "min": "13",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "27",
+  "starter": true
  },
  {
   "id": "4702656",
@@ -1362,7 +1707,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "0-0",
   "min": "17",
-  "pm": "-10"
+  "pm": "-10",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "3",
+  "jersey": "55",
+  "starter": false
  },
  {
   "id": "3195",
@@ -1379,7 +1729,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "0-0",
   "min": "15",
-  "pm": "+9"
+  "pm": "+9",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "45",
+  "starter": false
  },
  {
   "id": "4395650",
@@ -1396,7 +1751,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "1-2",
   "min": "19",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "3",
+  "jersey": "19",
+  "starter": true
  },
  {
   "id": "3133626",
@@ -1413,7 +1773,12 @@ const players = [
   "threePointers": "1-4",
   "freeThrows": "1-2",
   "min": "25",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "5",
+  "jersey": "34",
+  "starter": false
  },
  {
   "id": "4683771",
@@ -1430,7 +1795,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "3-4",
   "min": "19",
-  "pm": "-9"
+  "pm": "-9",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "4",
+  "jersey": "5",
+  "starter": false
  },
  {
   "id": "3157465",
@@ -1447,7 +1817,12 @@ const players = [
   "threePointers": "3-11",
   "freeThrows": "7-8",
   "min": "32",
-  "pm": "-10"
+  "pm": "-10",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "55",
+  "starter": true
  },
  {
   "id": "3155942",
@@ -1464,7 +1839,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "19",
-  "pm": "-7"
+  "pm": "-7",
+  "fouls": "6",
+  "oreb": "2",
+  "dreb": "5",
+  "jersey": "11",
+  "starter": true
  },
  {
   "id": "4395626",
@@ -1481,7 +1861,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "3-3",
   "min": "25",
-  "pm": "+8"
+  "pm": "+8",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "30",
+  "starter": false
  },
  {
   "id": "4702352",
@@ -1498,7 +1883,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "0-0",
   "min": "14",
-  "pm": "-3"
+  "pm": "-3",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "4",
+  "starter": false
  },
  {
   "id": "5175643",
@@ -1515,7 +1905,12 @@ const players = [
   "threePointers": "2-4",
   "freeThrows": "2-2",
   "min": "17",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "8",
+  "starter": false
  },
  {
   "id": "4431675",
@@ -1532,7 +1927,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "0-0",
   "min": "11",
-  "pm": "+13"
+  "pm": "+13",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "9",
+  "starter": false
  },
  {
   "id": "5107173",
@@ -1549,7 +1949,12 @@ const players = [
   "threePointers": "2-6",
   "freeThrows": "0-0",
   "min": "32",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "5",
+  "oreb": "0",
+  "dreb": "6",
+  "jersey": "2",
+  "starter": true
  },
  {
   "id": "5105854",
@@ -1566,7 +1971,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "2-2",
   "min": "9",
-  "pm": "-5"
+  "pm": "-5",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "3",
+  "starter": true
  },
  {
   "id": "4433192",
@@ -1583,7 +1993,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "0-0",
   "min": "23",
-  "pm": "-15"
+  "pm": "-15",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "3",
+  "jersey": "17",
+  "starter": false
  },
  {
   "id": "5254165",
@@ -1600,7 +2015,12 @@ const players = [
   "threePointers": "1-4",
   "freeThrows": "2-2",
   "min": "17",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "1",
+  "starter": false
  },
  {
   "id": "5175647",
@@ -1617,7 +2037,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "1-1",
   "min": "17",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "1",
+  "oreb": "4",
+  "dreb": "2",
+  "jersey": "28",
+  "starter": false
  },
  {
   "id": "4398207",
@@ -1634,7 +2059,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "0-0",
   "min": "14",
-  "pm": "+1"
+  "pm": "+1",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "18",
+  "starter": false
  },
  {
   "id": "4065778",
@@ -1651,7 +2081,12 @@ const players = [
   "threePointers": "1-4",
   "freeThrows": "0-1",
   "min": "24",
-  "pm": "-8"
+  "pm": "-8",
+  "fouls": "5",
+  "oreb": "0",
+  "dreb": "9",
+  "jersey": "31",
+  "starter": false
  },
  {
   "id": "4066372",
@@ -1668,7 +2103,12 @@ const players = [
   "threePointers": "2-5",
   "freeThrows": "0-0",
   "min": "25",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "0",
+  "jersey": "27",
+  "starter": false
  },
  {
   "id": "4432241",
@@ -1685,7 +2125,12 @@ const players = [
   "threePointers": "1-4",
   "freeThrows": "4-4",
   "min": "20",
-  "pm": "+4"
+  "pm": "+4",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "1",
+  "starter": false
  },
  {
   "id": "4397251",
@@ -1702,7 +2147,12 @@ const players = [
   "threePointers": "2-3",
   "freeThrows": "0-0",
   "min": "13",
-  "pm": "-5"
+  "pm": "-5",
+  "fouls": "1",
+  "oreb": "1",
+  "dreb": "0",
+  "jersey": "8",
+  "starter": true
  },
  {
   "id": "4431893",
@@ -1719,7 +2169,12 @@ const players = [
   "threePointers": "1-6",
   "freeThrows": "2-2",
   "min": "17",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "3",
+  "jersey": "77",
+  "starter": false
  },
  {
   "id": "4432823",
@@ -1736,7 +2191,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "4-5",
   "min": "15",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "5",
+  "jersey": "6",
+  "starter": false
  },
  {
   "id": "4065732",
@@ -1753,7 +2213,12 @@ const players = [
   "threePointers": "3-6",
   "freeThrows": "3-4",
   "min": "34",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "15",
+  "starter": true
  },
  {
   "id": "6578",
@@ -1770,7 +2235,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "19",
-  "pm": "-2"
+  "pm": "-2",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "1",
+  "jersey": "40",
+  "starter": true
  },
  {
   "id": "5242496",
@@ -1787,7 +2257,12 @@ const players = [
   "threePointers": "0-3",
   "freeThrows": "2-2",
   "min": "15",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "2",
+  "jersey": "2",
+  "starter": false
  },
  {
   "id": "4279318",
@@ -1804,7 +2279,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "3-4",
   "min": "2",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "29",
+  "starter": false
  },
  {
   "id": "5159925",
@@ -1821,7 +2301,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "9",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "44",
+  "starter": false
  },
  {
   "id": "4431687",
@@ -1838,7 +2323,12 @@ const players = [
   "threePointers": "1-2",
   "freeThrows": "0-0",
   "min": "16",
-  "pm": "+1"
+  "pm": "+1",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "44",
+  "starter": false
  },
  {
   "id": "4277956",
@@ -1855,7 +2345,12 @@ const players = [
   "threePointers": "1-2",
   "freeThrows": "0-0",
   "min": "8",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "12",
+  "starter": false
  },
  {
   "id": "4431679",
@@ -1872,7 +2367,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "2-2",
   "min": "25",
-  "pm": "-15"
+  "pm": "-15",
+  "fouls": "0",
+  "oreb": "4",
+  "dreb": "2",
+  "jersey": "9",
+  "starter": false
  },
  {
   "id": "2580365",
@@ -1889,7 +2389,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "0-0",
   "min": "10",
-  "pm": "+4"
+  "pm": "+4",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "22",
+  "starter": false
  },
  {
   "id": "4437244",
@@ -1906,7 +2411,12 @@ const players = [
   "threePointers": "0-3",
   "freeThrows": "0-1",
   "min": "26",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "4",
+  "starter": true
  },
  {
   "id": "4395702",
@@ -1923,7 +2433,12 @@ const players = [
   "threePointers": "1-6",
   "freeThrows": "0-2",
   "min": "32",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "17",
+  "starter": true
  },
  {
   "id": "4277951",
@@ -1940,7 +2455,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "0-0",
   "min": "17",
-  "pm": "+4"
+  "pm": "+4",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "3",
+  "jersey": "52",
+  "starter": false
  },
  {
   "id": "3134916",
@@ -1957,7 +2477,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "1-2",
   "min": "15",
-  "pm": "-1"
+  "pm": "-1",
+  "fouls": "0",
+  "oreb": "1",
+  "dreb": "1",
+  "jersey": "0",
+  "starter": false
  },
  {
   "id": "4687718",
@@ -1974,7 +2499,12 @@ const players = [
   "threePointers": "1-3",
   "freeThrows": "0-0",
   "min": "8",
-  "pm": "-18"
+  "pm": "-18",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "00",
+  "starter": false
  },
  {
   "id": "3448",
@@ -1991,7 +2521,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "27",
-  "pm": "-5"
+  "pm": "-5",
+  "fouls": "4",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "11",
+  "starter": true
  },
  {
   "id": "5174655",
@@ -2008,7 +2543,12 @@ const players = [
   "threePointers": "1-1",
   "freeThrows": "0-0",
   "min": "9",
-  "pm": "-10"
+  "pm": "-10",
+  "fouls": "2",
+  "oreb": "1",
+  "dreb": "0",
+  "jersey": "31",
+  "starter": false
  },
  {
   "id": "3102529",
@@ -2025,7 +2565,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "4",
-  "pm": "-9"
+  "pm": "-9",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "30",
+  "starter": false
  },
  {
   "id": "3064560",
@@ -2042,7 +2587,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "11",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "7",
+  "starter": false
  },
  {
   "id": "5105809",
@@ -2059,7 +2609,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "3",
-  "pm": "-8"
+  "pm": "-8",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "10",
+  "starter": false
  },
  {
   "id": "5075626",
@@ -2076,7 +2631,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "0",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "18",
+  "starter": false
  },
  {
   "id": "4592479",
@@ -2093,7 +2653,12 @@ const players = [
   "threePointers": "0-6",
   "freeThrows": "0-0",
   "min": "30",
-  "pm": "-12"
+  "pm": "-12",
+  "fouls": "1",
+  "oreb": "2",
+  "dreb": "2",
+  "jersey": "30",
+  "starter": true
  },
  {
   "id": "5106058",
@@ -2110,7 +2675,12 @@ const players = [
   "threePointers": "0-3",
   "freeThrows": "0-0",
   "min": "19",
-  "pm": "-14"
+  "pm": "-14",
+  "fouls": "5",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "34",
+  "starter": false
  },
  {
   "id": "2991139",
@@ -2127,7 +2697,12 @@ const players = [
   "threePointers": "0-1",
   "freeThrows": "0-0",
   "min": "14",
-  "pm": "+9"
+  "pm": "+9",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "8",
+  "starter": false
  },
  {
   "id": "4433174",
@@ -2144,7 +2719,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "5",
-  "pm": "-1"
+  "pm": "-1",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "32",
+  "starter": false
  },
  {
   "id": "4065731",
@@ -2161,7 +2741,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "2",
-  "pm": "-7"
+  "pm": "-7",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "32",
+  "starter": false
  },
  {
   "id": "4702384",
@@ -2178,7 +2763,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "3",
-  "pm": "+2"
+  "pm": "+2",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "18",
+  "starter": false
  },
  {
   "id": "3137259",
@@ -2195,7 +2785,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "15",
-  "pm": "-8"
+  "pm": "-8",
+  "fouls": "0",
+  "oreb": "1",
+  "dreb": "3",
+  "jersey": "10",
+  "starter": false
  },
  {
   "id": "5105626",
@@ -2212,7 +2807,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "5",
-  "pm": "+3"
+  "pm": "+3",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "2",
+  "jersey": "34",
+  "starter": false
  },
  {
   "id": "4397449",
@@ -2229,7 +2829,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "0",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "94",
+  "starter": false
  },
  {
   "id": "4700852",
@@ -2246,7 +2851,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "0",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "8",
+  "starter": false
  },
  {
   "id": "5107818",
@@ -2263,7 +2873,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "0",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "13",
+  "starter": false
  },
  {
   "id": "5149115",
@@ -2280,7 +2895,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "13",
-  "pm": "-4"
+  "pm": "-4",
+  "fouls": "3",
+  "oreb": "1",
+  "dreb": "2",
+  "jersey": "22",
+  "starter": false
  },
  {
   "id": "4702745",
@@ -2297,7 +2917,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "3",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "2",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "77",
+  "starter": false
  },
  {
   "id": "4711272",
@@ -2314,7 +2939,12 @@ const players = [
   "threePointers": "0-5",
   "freeThrows": "0-0",
   "min": "13",
-  "pm": "-24"
+  "pm": "-24",
+  "fouls": "1",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "15",
+  "starter": false
  },
  {
   "id": "4702177",
@@ -2331,7 +2961,12 @@ const players = [
   "threePointers": "0-2",
   "freeThrows": "0-0",
   "min": "10",
-  "pm": "0"
+  "pm": "0",
+  "fouls": "0",
+  "oreb": "0",
+  "dreb": "1",
+  "jersey": "1",
+  "starter": false
  },
  {
   "id": "4066262",
@@ -2348,7 +2983,12 @@ const players = [
   "threePointers": "0-0",
   "freeThrows": "0-0",
   "min": "8",
-  "pm": "-8"
+  "pm": "-8",
+  "fouls": "3",
+  "oreb": "0",
+  "dreb": "0",
+  "jersey": "0",
+  "starter": false
  },
  {
   "id": "4432586",
@@ -2365,7 +3005,12 @@ const players = [
   "threePointers": "0-3",
   "freeThrows": "0-0",
   "min": "7",
-  "pm": "-6"
+  "pm": "-6",
+  "fouls": "4",
+  "oreb": "1",
+  "dreb": "0",
+  "jersey": "12",
+  "starter": false
  }
 ]
 const season = {

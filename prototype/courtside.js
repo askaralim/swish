@@ -16,7 +16,8 @@ const byId=id=>players.find(p=>p.id===id)
 const names=t=>teams[t].name
 const roster=t=>players.filter(p=>p.t===t)
 const indexOfTeam=t=>games.findIndex(g=>g.includes(t))
-const logo=t=>`<img src="../assets/images/teams/${t.toLowerCase()}.png" alt="">`
+const teamAsset=t=>`../assets/images/teams/${t.toLowerCase()}.png`
+const logo=t=>`<img src="${teamAsset(t)}" alt="">`
 const summary=p=>`${p.points} 分　${p.rebounds} 板　${p.assists} 助`
 const word='<span class="word">SWISH<i>.</i></span>'
 const btn=(key,body,cls='',label='')=>`<button data-go="${key}" class="${cls}" ${label?`aria-label="${label}"`:''}>${body}</button>`
@@ -39,14 +40,14 @@ const person=(p,rank='',note=false)=>`<div class="row">
   ${season[p.id]?btn('pick/'+p.id,'对比','mini'):btn('player/'+p.id,icon('next'),'icon','看单场')}
 </div>`
 const home=()=>`<header>${word}<div class="chip">2026 年 12 月 14 日　周一</div></header>
-  ${btn('game/0',`<span class="stamp">今日封面　/　加时</span>
-  <div><h1>半场落后 18 分<br>马刺翻了盘。</h1><p>文班亚马 46 分、15 篮板、8 助攻</p></div><span class="circle">${icon('up')}</span>`,'cover')}
+  ${btn('game/0',`${logo('SA')}<span class="label">今日回看</span>${icon('up')}
+  <h1>半场落后 18 分，马刺加时逆转</h1><p>文班亚马　46 分 · 15 篮板 · 8 助攻</p>`,'cover')}
   ${title('今日比赛','6 场完赛　·　客队在左')}${games.map((_,i)=>score(i)).join('')}
   ${title('今日之星','单场 GIS 前十')}${players.slice(0,10).map((p,i)=>person(p,i+1,true)).join('')}
   ${btn('rank','看全部 129 名球员 '+icon('arrow'),'pill')}`
 const comeback=[
   '快船一节拿了 36 分，马刺只有 15 分。两队之间差了整整 21 分。',
-  '马刺终于赢了一节。追回 3 分，带着 18 分的坑进了更衣室。',
+  '马刺终于赢了一节。追回 3 分，半场仍落后 18 分。',
   '这一节轮到快船只拿 15 分。马刺追回 11 分，差距回到个位数。',
   '马刺把最后 7 分也追了回来。打了四节，两队回到同一起点。',
   '加时五分钟，马刺 14 比 9。半场落后 18 分，终场赢了 5 分。'
@@ -84,7 +85,7 @@ function game(n,selected,mode=0){
     <h3>${periods[i]}结束，${y.name}${lead(diff[i])}</h3>
     <small>单节 ${x.q[i]} – ${y.q[i]}　 /　累计 ${total(x,i)} – ${total(y,i)}　·　${x.name}在左</small>
   </div><p class="quote">${n==='0'?comeback[i]:stories[n]}</p>
-  ${n==='0'?btn('player/'+hero.id,`<div class="flex"><strong>文班的 46 分，平时也有吗？</strong>${icon('arrow')}</div>`,'pill hot'):''}
+  ${n==='0'?btn('player/'+hero.id,`<div class="flex"><strong>文班亚马 · 查看本场表现</strong>${icon('arrow')}</div>`,'pill hot'):''}
   ${title('两队焦点','各队单场 GIS 最高')}${[a,b].map(t=>person(roster(t)[0],'',true)).join('')}
   ${btn('game/'+((+n+1)%6),`下一场　${games[(+n+1)%6].map(names).join(' × ')} ${icon('arrow')}`,'pill pale')}`)
 }
@@ -103,30 +104,41 @@ function trend(i,team){
 const metricNames=['出场','分钟','得分','篮板','助攻','抢断','盖帽','失误','投篮命中率','场均出手']
 const unit=(i,v)=>i===8?v+'%':v
 const headline=(p,s)=>s?`<p class="quote">本季场均 ${s[2]} 分。今天${p.points===+s[2]?'与场均持平':(p.points>s[2]?'多拿了':'少了')+Number(Math.abs(p.points-s[2]).toFixed(1))+' 分'}。</p>`:''
+function lines(p){
+  const primary=[['得分',p.points],['篮板',p.rebounds],['助攻',p.assists]]
+  const other=[['分钟',p.min],['抢断',p.steals],['盖帽',p.blocks],['失误',p.turnovers],['犯规',p.fouls],['正负值',p.pm]]
+  const shooting=['fieldGoals','threePointers','freeThrows'].map((k,j)=>{
+    const [made,attempts]=p[k].split('-').map(Number)
+    return [['投篮','三分','罚球'][j],made+' / '+attempts,attempts?(made*100/attempts).toFixed(1)+'%':'无出手']
+  })
+  return {primary,other,shooting}
+}
 function player(id,i=4){
   const p=byId(id),s=season[id],w=p===players[0]
-  const stat=(v,k)=>`<div><div class="display big">${v}</div><small>${k}</small></div>`
-  return header('单场表现',fav(id))+
-    (w?`<div class="cover" style="aspect-ratio:1.44"><span class="stamp">圣安东尼奥　/　01</span><div><h1>文班亚马</h1><p>Victor Wembanyama</p></div></div>`:`<h1>${p.cn}</h1>${p.name!==p.cn?`<small>${p.name}</small>`:''}`)+
-    `<div class="flex" style="margin:16px 0">${btn('team/'+p.t,logo(p.t)+names(p.t)+icon('next'),'flex')}<span class="muted">12/14 · 出场 ${p.min} 分钟</span></div>
-    <div class="flex">${stat(p.points,'得分')}${stat(p.rebounds,'篮板')}${stat(p.assists,'助攻')}<b class="red">GIS ${p.gis}</b></div>
+  const {primary,other,shooting}=lines(p)
+  const stats=group=>group.map(([label,v])=>`<div><b>${v}</b><small>${label}</small></div>`).join('')
+  return header('单场表现',fav(id))+`
+    <div class="spread identity">
+      ${btn('team/'+p.t,logo(p.t),'badge',names(p.t))}
+      <div class="grow"><h1>${p.cn}</h1>${p.name!==p.cn?`<small>${p.name}</small>`:''}
+        ${btn('team/'+p.t,names(p.t)+'　#'+p.jersey+' · '+(p.starter?'首发':'替补')+' ›','muted')}
+      </div><div class="num gis red">${p.gis}<small>GIS</small></div>
+    </div>
+    <div class="metrics primary">${stats(primary)}</div>
+    <div class="metrics">${stats(other)}</div>
+    <div class="metrics shots">${shooting.map(([label,line,pct])=>`<div><small>${label}</small><b>${line}</b><small>${pct}</small></div>`).join('')}</div>
+    <div class="split"><span>前场篮板 <b>${p.oreb}</b>　后场篮板 <b>${p.dreb}</b></span><span>12 月 14 日</span></div>
     <div class="actions">${btn('poster/'+id,icon('share')+' 分享表现')}${s?btn('pick/'+id,'赛季对比','pale'):''}</div>
+    ${score(indexOfTeam(p.t))}
     ${headline(p,s)}${p.note?`<p>${p.note}</p>`:''}
     ${w?trend(i,false):''}
-    ${score(indexOfTeam(p.t))}
-    ${title('本场手感','命中 / 出手')}
-    ${['fieldGoals','threePointers','freeThrows'].map((k,j)=>{
-      const [m,a]=p[k].split('-').map(Number)
-      return `<div class="row"><b>${['投篮','三分','罚球'][j]}</b><span>${m} / ${a}</span><span class="num">${a?Math.round(100*m/a)+'%':'无出手'}</span></div>`
-    }).join('')}
-    <p class="note">${p.steals} 抢断　${p.blocks} 盖帽　${p.turnovers} 失误　正负值 ${p.pm}</p>
     ${s?`<details><summary>2026–27 常规赛 · 场均</summary>${s.map((v,k)=>`<div class="row">${metricNames[k]}<b>${unit(k,v)}</b></div>`).join('')}</details>`:''}`
 }
 function team(t,i=4){
   const a=teams[t],sa=t==='SA'
   return header('球队',fav(t))+`<div class="flex"><div><b>${a.city}</b><h1>${a.name}</h1><small>${a.record}</small></div><div>${logo(t).replace('<img','<img style="width:92px;height:92px"')}</div></div>`+
     (sa?`<div class="quote"><small>下一场　·　12/16　09:00</small>客场挑战骑士<p class="muted">次日 08:30 再战猛龙，连续两个客场。</p></div>${trend(i,true)}`:'')+
-    title('本场回看','本队在前')+score(indexOfTeam(t),t)+title('谁打得好？','按本场 GIS 排列')+roster(t).map(p=>person(p)).join('')
+    title('本场回看','本队在前')+score(indexOfTeam(t),t)+title('球员表现','按本场 GIS 排列')+roster(t).map(p=>person(p)).join('')
 }
 function pick(id,replace='R',team=''){
   const options=players.filter(p=>p.id!==id&&season[p.id])
@@ -154,7 +166,7 @@ function vs(a,b,mode=0){
 function rank(i=0){
   const key=['gis','points','rebounds','assists'][i]
   const ordered=players.slice().sort((a,b)=>b[key]-a[key])
-  return `<h1 class="sheet">谁最抢眼？</h1><small>12 月 14 日 · 129 名出场球员</small>`+tabs(['GIS','得分','篮板','助攻'],i,'rank/')+
+  return `<h1 class="sheet">当日表现</h1><small>12 月 14 日 · 129 名出场球员</small>`+tabs(['GIS','得分','篮板','助攻'],i,'rank/')+
   ordered.map((p,j)=>`<div class="row"><span class="muted">${j+1}</span>${btn('player/'+p.id,`<b>${p.cn}</b><small>${names(p.t)} · ${summary(p)}</small>`,'grow')}<b class="num">${p[key]}</b>${season[p.id]?btn('pick/'+p.id,'对比','mini'):''}</div>`).join('')
 }
 function ball(){
@@ -176,42 +188,56 @@ function poster(id){
 let exportFile
 async function draw(id){
   const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),p=byId(id),[a,b]=games[indexOfTeam(p.t)]
-  const text=(line,x,y,size,color='#fff5df',style='900')=>{
+  const light='#f4f5f6',soft='#aeb1b8',accent='#ffa467'
+  const text=(line,x,y,size,color=light,align='left',weight='700',width=950)=>{
     ctx.fillStyle=color
-    ctx.font=`${style} ${size}px "Helvetica Neue", Arial, sans-serif`
-    ctx.fillText(line,x,y,1080-2*x)
+    ctx.font=`${weight} ${size}px "Helvetica Neue", Arial, sans-serif`
+    ctx.textAlign=align
+    ctx.fillText(line,x,y,width)
+  }
+  const rule=y=>{
+    ctx.fillStyle='#373a40'
+    ctx.fillRect(60,y,960,2)
   }
   exportFile=null
-  ctx.fillStyle='#f6521a'
+  ctx.fillStyle='#111316'
   ctx.fillRect(0,0,1080,1350)
-  if(p===players[0]){
-    const img=new Image()
-    img.src='wemby.jpg'
-    await img.decode()
-    ctx.drawImage(img,0,0,1080,1080)
-  }else{
-    text(p.t,44,500,390,'#221c16','italic 900')
-    text('GAME  /  '+p.gis+' GIS',60,615,52,'#221c16')
-  }
-  const grad=ctx.createLinearGradient(0,430,0,1020)
-  grad.addColorStop(0,'#17141000')
-  grad.addColorStop(1,'#171410')
-  ctx.fillStyle=grad
-  ctx.fillRect(0,0,1080,1350)
-  text('SWISH.',60,116,78,'#181410','italic 900')
-  text('2026.12.14',64,172,35,'#181410')
-  text(p.cn,60,785,113)
-  if(p.cn!==p.name)text(p.name.toUpperCase(),65,850,44)
-  ;[p.points,p.rebounds,p.assists].forEach((v,j)=>{
-    ctx.save()
-    ctx.translate(320*j,0)
-    text(String(v),60,1050,174,'#ff672f','italic 900')
-    text(['得分','篮板','助攻'][j],70,1115,39)
-    ctx.restore()
+  text('SWISH.',60,105,63,light,'left','italic 900')
+  text('2026.12.14',1020,99,37,soft,'right')
+  rule(148)
+  const teamLogo=new Image()
+  teamLogo.src=teamAsset(p.t)
+  try{
+    await teamLogo.decode()
+    if(location.protocol!=='file:'||teamLogo.src.startsWith('data:'))ctx.drawImage(teamLogo,50,193,150,150)
+    else text(p.t,60,290,50)
+  }catch{text(p.t,60,290,50)}
+  text(p.cn,227,265,76,light,'left','800',554)
+  text(`${names(p.t)}   #${p.jersey}   ·   ${p.starter?'首发':'替补'}   ·   ${p.min} 分钟`,229,332,36,soft,'left','500')
+  text(p.gis,1020,265,78,accent,'right')
+  text('GIS',1020,330,36,soft,'right')
+  const {primary,other,shooting}=lines(p)
+  primary.forEach(([label,v],j)=>{
+    text(v,220+j*320,537,149,light,'center','800')
+    text(label,220+j*320,604,40,soft,'center','500')
   })
-  ctx.fillStyle='#817567'
-  ctx.fillRect(65,1187,945,2)
-  text(`${names(a)}  ${teams[a].score}  –  ${teams[b].score}  ${names(b)}   /   ${teams[a].q.length>4?'加时':'完场'}`,60,1280,46)
+  rule(666)
+  other.slice(1).forEach(([label,v],j)=>{
+    text(v,156+j*192,774,64,light,'center')
+    text(label,156+j*192,835,37,soft,'center','500')
+  })
+  ctx.fillStyle='#1e2126'
+  ctx.fillRect(60,893,960,225)
+  shooting.forEach(([label,v,pct],j)=>{
+    const x=220+j*320
+    text(label,x,953,37,soft,'center','500')
+    text(v,x,1027,57,light,'center')
+    text(pct,x,1087,40,soft,'center','500')
+  })
+  text(`前场篮板  ${p.oreb}      后场篮板  ${p.dreb}`,540,1190,37,soft,'center','500')
+  rule(1232)
+  text(`${names(a)}  ${teams[a].score}   –   ${teams[b].score}  ${names(b)}`,60,1310,46)
+  text(teams[a].q.length>4?'加时完场':'完场',1020,1310,39,soft,'right')
   const save=document.getElementById('save')
   if(!canvas.isConnected)return
   canvas.toBlob(blob=>{
