@@ -9,6 +9,7 @@
       "distribution": "internal",
       "environment": "development",
       "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.swishinsight.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },

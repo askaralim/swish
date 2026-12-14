@@ -796,7 +796,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             >
               <View style={styles.aiHeader}>
                 <Ionicons name="sparkles" size={14} color={COLORS.accent} />
-                <Text style={styles.aiTitle}>{turnoverRecap ? '赛后数据' : 'AI 战报 · 自动生成，仅供参考'}</Text>
+                <Text style={styles.aiTitle}>{turnoverRecap || summaryData?.source === 'stats' ? '赛后数据' : 'AI 战报 · 自动生成，仅供参考'}</Text>
               </View>
               {isLoadingSummary ? (
                 <View style={styles.aiLoadingContainer}>
