@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorState } from '../../src/components/ErrorState';
@@ -82,6 +82,8 @@ function Comparison({ pair }: { pair: Star[] }) {
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+  useFocusEffect(useCallback(() => () => setRefreshing(false), []));
   const [offset, setOffset] = useState(0);
   const [today, setToday] = useState(getChineseDate);
   const [selected, setSelected] = useState<string[] | null>(null);
@@ -118,6 +120,7 @@ export default function HomeScreen() {
   const pair = stars.filter(p => selected?.includes(p.id));
   function changeDay(value: number) {
     setSelected(null);
+    setRefreshing(false);
     setExpanded(false);
     setOffset(value);
   }
@@ -131,8 +134,15 @@ export default function HomeScreen() {
   }
   const refresh = () => {
     setToday(getChineseDate());
-    schedule.refetch();
-    if (hasFinal) ranking.refetch();
+    return Promise.all([schedule.refetch(), hasFinal && ranking.refetch()]);
+  };
+  const pullToRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   return (
@@ -147,13 +157,13 @@ export default function HomeScreen() {
         {[-2,-1,0,1,2].map(n => {
           const d = new Date(today);
           d.setDate(d.getDate()+n);
-          return <TouchableOpacity key={n} onPress={() => changeDay(n)} style={[s.day, offset === n && s.active]}>
-            <Text style={offset === n ? s.link : s.meta}>{['昨天','今天','明天'][n+1] || `${d.getMonth()+1}/${d.getDate()}`}</Text>
+          return <TouchableOpacity key={n} onPress={() => changeDay(n)} style={[s.day, offset === n && s.currentDay]}>
+            <Text style={offset === n ? s.currentLabel : s.dateLabel}>{['昨天','今天','明天'][n+1] || `${d.getMonth()+1}/${d.getDate()}`}</Text>
           </TouchableOpacity>;
         })}
       </View>
       <ScrollView key={date} contentContainerStyle={s.content} refreshControl={
-        <RefreshControl tintColor={COLORS.accent} refreshing={schedule.isRefetching || ranking.isRefetching} onRefresh={refresh} />
+        <RefreshControl tintColor={COLORS.accent} refreshing={refreshing} onRefresh={pullToRefresh} />
       }>
         {schedule.isPending && <ActivityIndicator style={s.loading} color={COLORS.accent} />}
         {schedule.isError && <ErrorState message="赛程更新失败" onRetry={refresh} />}
@@ -179,9 +189,9 @@ export default function HomeScreen() {
                     <Image style={s.face} source={config.data?.showPlayerHeadshots && p.headshot ? {uri:p.headshot} : getTeamImage(p.teamAbbreviation)} />
                     <View style={s.flex}>
                       <Text numberOfLines={1} style={s.name}>{p.name}</Text>
-                      <Text numberOfLines={1} style={s.meta}>{p.teamNameZhCN || p.teamAbbreviation} · {p.stats.points}分  {p.stats.rebounds}板  {p.stats.assists}助</Text>
+                      <Text numberOfLines={1} style={s.statLine}>{p.teamNameZhCN || p.teamAbbreviation} · {p.stats.points}分  {p.stats.rebounds}板  {p.stats.assists}助</Text>
                     </View>
-                    <Text style={s.value}>{Number(p.gis).toFixed(1)}</Text>
+                    <Text style={[s.value, i > 0 && s.otherScore]}>{Number(p.gis).toFixed(1)}</Text>
                   </TouchableOpacity>
                   {selected ? <TouchableOpacity style={s.check} onPress={() => choose(p)}>
                     <Ionicons name={selected.includes(p.id) ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={COLORS.accent} />
@@ -206,12 +216,12 @@ export default function HomeScreen() {
           {ordered.map(g => {
             const playing = g.gameStatus === 2 || g.gameStatus === 3;
             const leader = stars.find(p => String(p.competitionId) === String(g.gameId));
-            return <TouchableOpacity key={g.gameId} style={[s.card,watched(g) && s.outline]} onPress={() => router.push(`/game/${g.gameId}`)}>
+            return <TouchableOpacity key={g.gameId} style={[s.card, g.gameStatus === 2 && s.liveCard, watched(g) && s.outline]} onPress={() => router.push(`/game/${g.gameId}`)}>
               <View style={s.row}>
                 <Side team={g.awayTeam} />
                   <View style={s.middle}>
                     <Text style={s.score}>{playing ? `${g.awayTeam.score ?? '–'}  –  ${g.homeTeam.score ?? '–'}` : gameTime(g)}</Text>
-                    <Text style={[s.meta, g.gameStatus===2 && s.live]}>{watched(g) ? '★ ' : ''}{playing ? gameTime(g) : g.gameStatus===1 ? '未开赛' : ''}</Text>
+                    <Text style={[s.meta, g.gameStatus===2 && s.live]}>{watched(g) ? '★ ' : ''}{g.gameStatus === 2 && '●  '}{playing ? gameTime(g) : g.gameStatus===1 ? '未开赛' : ''}</Text>
                   </View>
                 <Side team={g.homeTeam} home />
               </View>
@@ -228,18 +238,23 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   content: { paddingHorizontal: 14, paddingBottom: 32 },
   days: { flexDirection: 'row', backgroundColor: COLORS.header, padding: 6 },
-  day: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 40, borderRadius: 12 },
+  day: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 40, borderRadius: 20 },
+  currentDay: { backgroundColor: COLORS.accent },
+  dateLabel: { color: COLORS.muted, fontSize: 14, fontWeight: '500' },
+  currentLabel: { color: '#041525', fontSize: 14, fontWeight: '700' },
   active: { backgroundColor: COLORS.accentSoft },
-  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 54 },
+  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 },
   action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 40 },
   title: { color: COLORS.textMain, fontWeight: '700', fontSize: 19 },
   meta: { color: COLORS.muted, fontSize: 12, lineHeight: 18, fontWeight: '500' },
   link: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
   panel: { backgroundColor: COLORS.cardMuted, borderRadius: 18, overflow: 'hidden' },
   star: { flexDirection: 'row', alignItems: 'center' },
-  insight: { marginLeft: 76, marginRight: 12, marginTop: -6, marginBottom: 9, fontSize: 13, lineHeight: 18, color: '#B9DEFA' },
+  insight: { marginLeft: 76, marginRight: 12, marginTop: -4, marginBottom: 9, fontSize: 13, lineHeight: 18, color: '#B9DEFA' },
   entry: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.borderSubtle },
-  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 8, gap: 8 },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingLeft: 8, gap: 8 },
+  statLine: { fontSize: 13, color: '#BBC3CD', lineHeight: 18, fontVariant: ['tabular-nums'] },
+  otherScore: { color: '#D3DCE8', fontSize: 18 },
   rank: { width: 16, fontWeight: '700', color: COLORS.muted, textAlign: 'center' },
   face: { height: 36, width: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated },
   flex: { flex: 1, gap: 2 },
@@ -254,8 +269,9 @@ const s = StyleSheet.create({
   end: { textAlign: 'right' },
   logo: { height: 30, width: 30 },
   middle: { alignItems: 'center', paddingHorizontal: 6 },
-  score: { fontSize: 19, fontWeight: '700', fontVariant: ['tabular-nums'], color: COLORS.textMain },
-  live: { color: COLORS.live },
+  score: { fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'], color: COLORS.textMain },
+  liveCard: { backgroundColor: '#20181D', borderColor: '#542931', borderWidth: StyleSheet.hairlineWidth },
+  live: { color: '#FF7777', fontWeight: '700' },
   center: { textAlign: 'center' },
   loading: { marginTop: 50 },
 });
