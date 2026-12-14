@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, TouchableOpacity } from 'react-native';
 import { COLORS } from '../constants/theme';
 
-type Favorite = { kind: 'player' | 'team'; id: string; name: string };
+export type Favorite = { kind: 'player' | 'team'; id: string; name: string; teamAbbreviation?: string };
 const key = 'swish.favorites.v1';
 const queryKey = [key];
 let writes = Promise.resolve();
@@ -34,7 +34,7 @@ export function FavoriteButton(item: Favorite) {
   return (
     <TouchableOpacity accessibilityRole="button" disabled={!data} onPress={toggle}
       accessibilityLabel={`${selected ? '取消关注' : '关注'}${item.name}`}
-      style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={selected ? 'star' : 'star-outline'} color={selected ? COLORS.accent : COLORS.textSecondary} size={20} />
     </TouchableOpacity>
   );

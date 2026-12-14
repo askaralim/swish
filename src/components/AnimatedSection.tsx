@@ -1,5 +1,6 @@
+import { useAnimatedValue } from '../utils/useAnimatedValue';
 import React, { useEffect } from 'react';
-import { Animated, useAnimatedValue, ViewStyle, Platform } from 'react-native';
+import { Animated, ViewStyle, Platform } from 'react-native';
 import { MOTION } from '../constants/theme';
 
 interface AnimatedSectionProps {

@@ -1,3 +1,4 @@
+import { DayProvider } from '../../src/components/MatchDay';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
 
   return (
+    <DayProvider>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -63,5 +65,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </DayProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +13,6 @@ import {
   ActivityIndicator, 
   Dimensions, 
   Animated,
-  useAnimatedValue,
   Platform 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -223,6 +223,19 @@ export default function PlayerDetailScreen() {
   const renderOverviewTab = () => (
     <View style={styles.tabContent}>
       <AnimatedSection index={0} visible={isDataLoaded}>
+        {!!gameLog?.events?.length && <TouchableOpacity style={styles.section} onPress={() => handleTabChange('log')}>
+          <Text style={styles.sectionHeader}>最近 {Math.min(5, gameLog.events.length)} 场 · 得分 ›</Text>
+          <View style={styles.logCard}>
+            <View style={styles.logRow}>
+              {gameLog.events.slice(0, 5).map((event: any) => (
+                <View key={event.eventId} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.logStatValue}>{event.stats?.[0] ?? '—'}</Text>
+                  <Text style={styles.logStatLabel}>{event.opponent?.abbreviation}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </TouchableOpacity>}
         {renderKPIStats()}
       </AnimatedSection>
 
@@ -436,7 +449,7 @@ export default function PlayerDetailScreen() {
       <Animated.View style={[styles.header, { height: headerHeight, paddingTop: insets.top, opacity: headerOpacity }]}>
         <DetailScreenHeader
           onBack={() => goBackOrReplace(router, '/players')}
-          right={<FavoriteButton kind="player" id={String(playerId)} name={details.name} />}
+          right={<FavoriteButton kind="player" id={String(playerId)} name={details.name} teamAbbreviation={details.team?.abbreviation} />}
           leading={
             <View style={styles.identityRow}>
               <View style={styles.identityPhoto}>

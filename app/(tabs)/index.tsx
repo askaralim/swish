@@ -1,29 +1,16 @@
+import { columns, DayPicker, Score, Star, Game, useMatchDay } from '../../src/components/MatchDay';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorState } from '../../src/components/ErrorState';
 import { FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { COLORS } from '../../src/constants/theme';
-import { fetchAppConfig, fetchGames, fetchTodayTopPerformers, formatDateForAPI, getChineseDate } from '../../src/services/api';
+import { fetchAppConfig, getChineseDate } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
-
-type Team = { abbreviation: string; nameZhCN: string; score: number | null };
-type Game = {
-  gameId: string; awayTeam: Team; homeTeam: Team; gameStatus: number;
-  gameEtFormatted?: { time?: string }; gameStatusText?: string;
-  period?: number; gameClock?: string; isOvertime?: boolean;
-};
-const columns = { points: '得分', rebounds: '篮板', assists: '助攻', steals: '抢断',
-  blocks: '盖帽', turnovers: '失误', fieldGoals: '投篮', threePointers: '三分', freeThrows: '罚球' };
-type Star = {
-  id: string; name: string; teamAbbreviation: string; teamNameZhCN?: string;
-  competitionId: string; headshot?: string; gis: number;
-  stats: Partial<Record<keyof typeof columns, number | string>>;
-};
 
 function starInsight(stats: Star['stats']) {
   const { points, rebounds, assists, steals, blocks, turnovers } = stats;
@@ -39,40 +26,22 @@ function starInsight(stats: Star['stats']) {
   return '';
 }
 
-function gameTime(game: Game) {
-  if (game.gameStatus === 3) return game.isOvertime ? '加时完场' : '完场';
-  if (game.gameStatus === 1) return game.gameEtFormatted?.time || '待定';
-  if (game.gameStatus === 6) return '延期';
-  const period = game.period || 0;
-  const label = period > 4 ? `OT${period - 4}` : period ? `Q${period}` : '进行中';
-  return `${label} ${game.gameClock || ''}`;
-}
-
-function Side({ team, home }: { team: Team; home?: boolean }) {
-  return (
-    <View style={[s.side, home && s.reverse]}>
-      <Image style={s.logo} source={getTeamImage(team.abbreviation)} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.name, s.flex, home && s.end]}>
-        {team.nameZhCN || team.abbreviation}
-      </Text>
-    </View>
-  );
-}
-
 function Comparison({ pair }: { pair: Star[] }) {
   return (
     <View style={s.card}>
       <View style={s.row}>
-        {pair.map(p => <Text key={p.id} style={[s.name, s.center, s.flex]}>{p.name}</Text>)}
+        <Text style={[s.name, s.center, s.flex]}>{pair[0].name}</Text>
+        <View style={{ width: 44 }} />
+        <Text style={[s.name, s.center, s.flex]}>{pair[1].name}</Text>
       </View>
       <View style={s.row}>
-        <Text style={s.value}>{pair[0].gis}</Text><Text style={s.meta}>GIS</Text><Text style={s.value}>{pair[1].gis}</Text>
+        <Text style={[s.value, s.flex, s.center]}>{pair[0].gis}</Text><Text style={[s.meta, s.center, { width: 44 }]}>GIS</Text><Text style={[s.value, s.flex, s.center]}>{pair[1].gis}</Text>
       </View>
       {Object.entries(columns).map(([key, label]) => (
         <View key={key} style={s.row}>
-          <Text style={s.name}>{pair[0].stats[key as keyof typeof columns] ?? '—'}</Text>
-          <Text style={s.meta}>{label}</Text>
-          <Text style={s.name}>{pair[1].stats[key as keyof typeof columns] ?? '—'}</Text>
+          <Text style={[s.name, s.flex, s.center]}>{pair[0].stats[key as keyof typeof columns] ?? '—'}</Text>
+          <Text style={[s.meta, s.center, { width: 44 }]}>{label}</Text>
+          <Text style={[s.name, s.flex, s.center]}>{pair[1].stats[key as keyof typeof columns] ?? '—'}</Text>
         </View>
       ))}
     </View>
@@ -84,44 +53,29 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   useFocusEffect(useCallback(() => () => setRefreshing(false), []));
-  const [offset, setOffset] = useState(0);
-  const [today, setToday] = useState(getChineseDate);
+  const { day, date, offset, setOffset, setToday, schedule, ranking, games, hasFinal, performers } = useMatchDay();
+  const [allGames, setAllGames] = useState(false);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const { data: favorites = [] } = useFavorites();
-  useEffect(() => {
-    const timer = setInterval(() => setToday(getChineseDate()), 60000);
-    return () => clearInterval(timer);
-  }, []);
-  const day = new Date(today);
-  day.setDate(day.getDate() + offset);
-  const date = formatDateForAPI(day);
   const title = offset === 0 ? '今日' : offset === -1 ? '昨日' : offset === 1 ? '明日' : `${day.getMonth()+1}/${day.getDate()}`;
   const config = useQuery({ queryKey: ['appConfig'], queryFn: fetchAppConfig, staleTime: 1800000 });
-  const schedule = useQuery<{ games: Game[] }>({
-    queryKey: ['games', date, 'all'],
-    queryFn: () => fetchGames(day),
-    refetchInterval: query => query.state.data?.games?.some(g => g.gameStatus === 2) ? 60000 : offset === 0 ? 120000 : false,
-  });
-  const games = schedule.data?.games || [];
-  const hasFinal = games.some(g => g.gameStatus === 3);
-  const ranking = useQuery<{ performers?: Star[] }>({
-    queryKey: ['todayTopPerformers', date],
-    queryFn: () => fetchTodayTopPerformers(day),
-    enabled: hasFinal,
-    refetchInterval: hasFinal && games.some(g => g.gameStatus === 2 || g.gameStatus === 1) ? 60000 : false,
-  });
-  const stars = (ranking.data?.performers || []).filter(p => p.stats && p.gis != null).slice(0, 10);
+  const stars = performers.slice(0, 10);
+  const [previousDate, setPreviousDate] = useState(date);
+  if (previousDate !== date) {
+    setPreviousDate(date);
+    setSelected(null);
+    setExpanded(false);
+    setAllGames(false);
+  }
   const insight = !selected && stars.length ? starInsight(stars[0].stats) : '';
   const watched = (game: Game) => favorites.some(f => f.kind === 'team'
     ? [game.homeTeam.abbreviation, game.awayTeam.abbreviation].includes(f.id)
-    : stars.some(p => String(p.id) === f.id && String(p.competitionId) === String(game.gameId)));
-  const ordered = [...games].sort((a,b) => Number(watched(b)) - Number(watched(a)));
+    : (f.teamAbbreviation && [game.homeTeam.abbreviation, game.awayTeam.abbreviation].includes(f.teamAbbreviation)) || performers.some(p => String(p.id) === f.id && String(p.competitionId) === String(game.gameId)));
+  const ordered = [...games].sort((a,b) => Number(watched(b)) - Number(watched(a)) || Number(b.gameStatus === 2) - Number(a.gameStatus === 2));
   const pair = stars.filter(p => selected?.includes(p.id));
   function changeDay(value: number) {
-    setSelected(null);
     setRefreshing(false);
-    setExpanded(false);
     setOffset(value);
   }
   function choose(p: Star) {
@@ -134,7 +88,7 @@ export default function HomeScreen() {
   }
   const refresh = () => {
     setToday(getChineseDate());
-    return Promise.all([schedule.refetch(), hasFinal && ranking.refetch()]);
+    return Promise.all([schedule.refetch(), ranking.isEnabled && ranking.refetch()]);
   };
   const pullToRefresh = async () => {
     setRefreshing(true);
@@ -153,20 +107,31 @@ export default function HomeScreen() {
           <Ionicons name="calendar-outline" color={COLORS.textMain} size={19} />
         </TouchableOpacity>
       } />
-      <View style={s.days}>
-        {[-2,-1,0,1,2].map(n => {
-          const d = new Date(today);
-          d.setDate(d.getDate()+n);
-          return <TouchableOpacity key={n} onPress={() => changeDay(n)} style={[s.day, offset === n && s.currentDay]}>
-            <Text style={offset === n ? s.currentLabel : s.dateLabel}>{['昨天','今天','明天'][n+1] || `${d.getMonth()+1}/${d.getDate()}`}</Text>
-          </TouchableOpacity>;
-        })}
-      </View>
+      <DayPicker onChange={changeDay} />
       <ScrollView key={date} contentContainerStyle={s.content} refreshControl={
         <RefreshControl tintColor={COLORS.accent} refreshing={refreshing} onRefresh={pullToRefresh} />
       }>
         {schedule.isPending && <ActivityIndicator style={s.loading} color={COLORS.accent} />}
         {schedule.isError && <ErrorState message="赛程更新失败" onRetry={refresh} />}
+        {schedule.data && <>
+          <View style={s.heading}>
+            <Text style={s.title}>{title}比赛 <Text style={s.meta}>  {games.length} 场</Text></Text>
+            {!hasFinal && offset === 0 ? <TouchableOpacity style={s.action} onPress={() => changeDay(-1)}>
+              <Text style={s.link}>看昨天的表现 ›</Text>
+            </TouchableOpacity> : <Text style={s.meta}>客队在前</Text>}
+          </View>
+          {!games.length && <Text style={s.meta}>当天没有比赛</Text>}
+          {ordered.slice(0, allGames ? undefined : 3).map(g => {
+            const leader = performers.find(p => String(p.competitionId) === String(g.gameId));
+            return <TouchableOpacity key={g.gameId} style={[s.card, g.gameStatus === 2 && s.liveCard, watched(g) && s.outline]} onPress={() => router.push(`/game/${g.gameId}`)}>
+              <Score game={g} watched={watched(g)} />
+              {leader && <Text style={[s.meta,s.center]}>{leader.name}　{leader.stats.points} 分 · {leader.stats.rebounds} 板 · {leader.stats.assists} 助</Text>}
+            </TouchableOpacity>;
+          })}
+          {ordered.length > 3 && <TouchableOpacity style={[s.action, { justifyContent: 'center' }]} onPress={() => setAllGames(!allGames)}>
+            <Text style={s.link}>{allGames ? '收起赛程' : `全部 ${ordered.length} 场 ↓`}</Text>
+          </TouchableOpacity>}
+        </>}
         {hasFinal && <>
           <View style={s.heading}>
             <Text style={s.title}>{offset === 0 ? '今日之星' : offset === -1 ? '昨日之星' : '当日之星'} <Text style={s.meta}>  GIS</Text></Text>
@@ -195,39 +160,15 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                   {selected ? <TouchableOpacity style={s.check} onPress={() => choose(p)}>
                     <Ionicons name={selected.includes(p.id) ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={COLORS.accent} />
-                  </TouchableOpacity> : <FavoriteButton kind="player" id={String(p.id)} name={p.name} />}
+                  </TouchableOpacity> : <FavoriteButton kind="player" id={String(p.id)} name={p.name} teamAbbreviation={p.teamAbbreviation} />}
                 </View>
                 {i === 0 && !!insight && <Text style={s.insight}>{insight}</Text>}
               </View>
             ))}
           </View>
-          {stars.length > 5 && !selected && <TouchableOpacity style={s.day} onPress={() => setExpanded(!expanded)}>
+          {stars.length > 5 && !selected && <TouchableOpacity style={[s.action, { justifyContent: "center" }]} onPress={() => setExpanded(!expanded)}>
             <Text style={s.link}>{expanded ? '收起' : `展开前 ${stars.length} 名`}</Text>
           </TouchableOpacity>}
-        </>}
-        {schedule.data && <>
-          <View style={s.heading}>
-            <Text style={s.title}>{title}比赛 <Text style={s.meta}>  {games.length} 场</Text></Text>
-            {!hasFinal && offset === 0 ? <TouchableOpacity style={s.action} onPress={() => changeDay(-1)}>
-              <Text style={s.link}>看昨天的表现 ›</Text>
-            </TouchableOpacity> : <Text style={s.meta}>客队在前</Text>}
-          </View>
-          {!games.length && <Text style={s.meta}>当天没有比赛</Text>}
-          {ordered.map(g => {
-            const playing = g.gameStatus === 2 || g.gameStatus === 3;
-            const leader = stars.find(p => String(p.competitionId) === String(g.gameId));
-            return <TouchableOpacity key={g.gameId} style={[s.card, g.gameStatus === 2 && s.liveCard, watched(g) && s.outline]} onPress={() => router.push(`/game/${g.gameId}`)}>
-              <View style={s.row}>
-                <Side team={g.awayTeam} />
-                  <View style={s.middle}>
-                    <Text style={s.score}>{playing ? `${g.awayTeam.score ?? '–'}  –  ${g.homeTeam.score ?? '–'}` : gameTime(g)}</Text>
-                    <Text style={[s.meta, g.gameStatus===2 && s.live]}>{watched(g) ? '★ ' : ''}{g.gameStatus === 2 && '●  '}{playing ? gameTime(g) : g.gameStatus===1 ? '未开赛' : ''}</Text>
-                  </View>
-                <Side team={g.homeTeam} home />
-              </View>
-              {leader && <Text style={[s.meta,s.center]}>{leader.name}　{leader.stats.points} 分 · {leader.stats.rebounds} 板 · {leader.stats.assists} 助</Text>}
-            </TouchableOpacity>;
-          })}
         </>}
       </ScrollView>
     </View>
@@ -237,11 +178,6 @@ export default function HomeScreen() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bg },
   content: { paddingHorizontal: 14, paddingBottom: 32 },
-  days: { flexDirection: 'row', backgroundColor: COLORS.header, padding: 6 },
-  day: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 40, borderRadius: 20 },
-  currentDay: { backgroundColor: COLORS.accent },
-  dateLabel: { color: COLORS.muted, fontSize: 14, fontWeight: '500' },
-  currentLabel: { color: '#041525', fontSize: 14, fontWeight: '700' },
   active: { backgroundColor: COLORS.accentSoft },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 },
   action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 40 },
@@ -264,12 +200,6 @@ const s = StyleSheet.create({
   card: { borderRadius: 16, padding: 13, marginBottom: 9, backgroundColor: COLORS.card, gap: 8 },
   outline: { borderWidth: 1, borderColor: COLORS.accent },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  reverse: { flexDirection: 'row-reverse' },
-  end: { textAlign: 'right' },
-  logo: { height: 30, width: 30 },
-  middle: { alignItems: 'center', paddingHorizontal: 6 },
-  score: { fontSize: 21, fontWeight: '700', fontVariant: ['tabular-nums'], color: COLORS.textMain },
   liveCard: { backgroundColor: '#20181D', borderColor: '#542931', borderWidth: StyleSheet.hairlineWidth },
   live: { color: '#FF7777', fontWeight: '700' },
   center: { textAlign: 'center' },

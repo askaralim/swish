@@ -1,6 +1,10 @@
+import playerNames from '../../src/constants/playerNames.json';
+import { DayPicker, Star, useMatchDay } from '../../src/components/MatchDay';
+import { FavoriteButton } from '../../src/components/Favorite';
+import { getTeamImage } from '../../src/utils/teamImages';
 import { useState, useMemo } from 'react';
 import { 
-  View, 
+  View, FlatList, TextInput, ActivityIndicator,
   Text, 
   ScrollView, 
   StyleSheet, 
@@ -30,7 +34,96 @@ import { ScreenHeader } from '../../src/components/ScreenHeader';
 
 const { width } = Dimensions.get('window');
 
+const metrics = ['gis', 'points', 'rebounds', 'assists'] as const;
+function value(p: Star, metric: typeof metrics[number]) {
+  return Number(metric === 'gis' ? p.gis : p.stats[metric]);
+}
+
 export default function PlayersStatsScreen() {
+  const [season, setSeason] = useState(false);
+  const insets = useSafeAreaInsets();
+  return <View style={styles.container}>
+    <ScreenHeader title="数据榜" insetsTop={insets.top} />
+    <View style={styles.seasonSegmentRow}>
+      {['当日', '赛季'].map((label,i) => <TouchableOpacity key={label}
+        style={[styles.seasonSegmentBtn, season === !!i && styles.seasonSegmentBtnActive]}
+        onPress={() => setSeason(!!i)}>
+        <Text style={[styles.seasonSegmentText, season === !!i && styles.seasonSegmentTextActive]}>{label}</Text>
+      </TouchableOpacity>)}
+    </View>
+    {season ? <SeasonBoard /> : <DailyBoard />}
+  </View>;
+}
+
+function DailyBoard() {
+  const router = useRouter();
+  const [metric, setMetric] = useState<typeof metrics[number]>('gis');
+  const [query, setQuery] = useState('');
+  const { performers, games, date, schedule, ranking } = useMatchDay();
+  const term = query.trim().toLowerCase();
+  const sorted = performers.filter(p => Number.isFinite(value(p, metric))).sort((a,b) => value(b,metric) - value(a,metric));
+  const ranks = new Map<number, number>();
+  for (const [index, p] of sorted.entries()) {
+    const score = value(p, metric);
+    if (!ranks.has(score)) ranks.set(score, index + 1);
+  }
+  const ranked = sorted.map(p => {
+    const game = games.find(g => String(g.gameId) === String(p.competitionId));
+    const opponent = game?.homeTeam.abbreviation === p.teamAbbreviation ? game.awayTeam : game?.homeTeam;
+    const score = value(p, metric);
+    return {
+      id: String(p.id), name: p.name, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
+      sub: opponent ? `对${opponent.nameZhCN || opponent.abbreviation} · ${game?.gameStatus === 2 ? '进行中' : '完场'}` : '',
+      score: metric === 'gis' ? score.toFixed(1) : String(score),
+      rank: ranks.get(score) ?? 0,
+    };
+  });
+  const extras: typeof ranked = [];
+  // Name/ID lookup from the 2026–27 review snapshot. Team and stats always come from the API.
+  if (term) {
+    const seen = new Set(ranked.map(p => p.id));
+    for (const [id, name] of Object.entries(playerNames)) {
+      if (!seen.has(id) && name.toLowerCase().includes(term)) {
+        extras.push({ id, name, team: '', abbr: '', sub: '球员资料', score: '', rank: 0 });
+      }
+    }
+  }
+  const rows = [...ranked, ...extras].filter(p => [p.name, p.team, p.abbr].join(' ').toLowerCase().includes(term));
+  const pending = schedule.isPending || (ranking.isEnabled && ranking.isPending);
+  return <>
+    <DayPicker />
+    <TextInput style={styles.search} placeholder="搜索英文球员名或当日球队" placeholderTextColor={COLORS.muted}
+      autoCorrect={false} clearButtonMode="while-editing" value={query} onChangeText={setQuery} />
+    <View style={styles.metrics}>
+      {metrics.map((key,i) => <TouchableOpacity key={key} style={styles.metric} onPress={() => setMetric(key)}>
+        <Text style={{ color: metric === key ? COLORS.accent : COLORS.muted, fontWeight: '700' }}>{['GIS','得分','篮板','助攻'][i]}</Text>
+      </TouchableOpacity>)}
+    </View>
+    <FlatList key={date + metric + term} data={rows} keyExtractor={p => p.id} keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+      ListHeaderComponent={schedule.isError || ranking.isError ? <ErrorState message="当日榜更新失败"
+        onRetry={() => schedule.isError ? schedule.refetch() : ranking.refetch()} /> :
+        <Text style={styles.hint}>{ranked.length ? `已收录 ${ranked.length} 人 · 仅按已收录数据排序` : '当日表现'}{term ? ' · 同时搜索球员名录' : ''}</Text>}
+      ListEmptyComponent={pending ? <ActivityIndicator /> :
+        <Text style={styles.hint}>{term ? '未找到匹配的球员' : !games.length ? '当日无比赛' :
+          ranking.isEnabled ? '球员数据待更新' : '比赛开始后显示球员表现'}</Text>}
+      renderItem={({ item: p }) => <View style={styles.dailyRow}>
+        <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(`/player/${p.id}`)}>
+          {!!p.rank && <Text style={styles.dailyRank}>{p.rank}</Text>}
+          {!!p.abbr && <Image style={{ width: 30, height: 30 }} source={getTeamImage(p.abbr)} />}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.dailyName}>{p.name}</Text>
+            <Text style={styles.dailyMeta}>{[p.team, p.sub].filter(Boolean).join(' · ')}</Text>
+          </View>
+          <Text style={styles.dailyScore}>{p.score}</Text>
+        </TouchableOpacity>
+        <FavoriteButton kind="player" id={p.id} name={p.name} teamAbbreviation={p.abbr || undefined} />
+      </View>}
+    />
+  </>;
+}
+
+function SeasonBoard() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [viewPostseasonStats, setViewPostseasonStats] = useState(false);
@@ -160,11 +253,6 @@ export default function PlayersStatsScreen() {
   if (isColdStartPlayers) {
     return (
       <View style={styles.container}>
-        <ScreenHeader
-          title="赛季表现"
-          subtitle={getSeasonSubtitle(SEASON_TYPES.REGULAR, leagueDisplay)}
-          insetsTop={insets.top}
-        />
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {[1, 2].map((i) => (
             <View key={i} style={styles.skeletonSection}>
@@ -213,7 +301,7 @@ export default function PlayersStatsScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="赛季表现" subtitle={headerSubtitle} insetsTop={insets.top} />
+      <Text style={[styles.hint, { marginHorizontal: 16 }]}>{headerSubtitle}</Text>
 
       <ScrollView
         style={styles.scrollView}
@@ -312,6 +400,16 @@ export default function PlayersStatsScreen() {
 }
 
 const styles = StyleSheet.create({
+  search: { marginHorizontal: 16, marginTop: 12, backgroundColor: COLORS.card, color: COLORS.textMain, fontSize: 16, paddingHorizontal: 14, height: 44, borderRadius: 12 },
+  metrics: { flexDirection: 'row', marginHorizontal: 16 },
+  metric: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },
+  hint: { color: COLORS.muted, fontSize: 12, paddingVertical: 8 },
+  dailyRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
+  dailyIdentity: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8, paddingVertical: 12 },
+  dailyRank: { width: 26, color: COLORS.muted, textAlign: 'center', fontSize: 13 },
+  dailyName: { fontSize: 16, fontWeight: '600', color: COLORS.textMain },
+  dailyMeta: { fontSize: 12, marginTop: 4, color: COLORS.muted },
+  dailyScore: { fontSize: 20, fontWeight: '700', color: COLORS.accent, fontVariant: ['tabular-nums'] },
   container: {
     flex: 1,
     backgroundColor: COLORS.bg,

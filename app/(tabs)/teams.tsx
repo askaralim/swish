@@ -1,3 +1,4 @@
+import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -11,7 +12,6 @@ import {
   TouchableOpacity, 
   Image, 
   Animated,
-  useAnimatedValue,
   Dimensions,
   Platform
 } from 'react-native';
@@ -23,6 +23,7 @@ import { CURRENT_SEASON_DISPLAY } from '../../src/constants/season';
 import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { Skeleton } from '../../src/components/Skeleton';
 import { ErrorState } from '../../src/components/ErrorState';
+import { FavoriteButton } from '../../src/components/Favorite';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 
 const { width } = Dimensions.get('window');
@@ -66,6 +67,7 @@ interface StandingsData {
 export default function TeamsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedConference, setSelectedConference] = useState<'East' | 'West'>('East');
   const tabIndicatorPos = useAnimatedValue(0);
   
@@ -103,8 +105,9 @@ export default function TeamsScreen() {
     
     return (
       <AnimatedSection key={team.id} index={index} visible={isDataLoaded}>
+        <View style={styles.teamCard}>
         <TouchableOpacity
-          style={styles.teamCard}
+          style={styles.teamTarget}
           activeOpacity={0.7}
           onPress={() => router.push(`/team/${team.abbreviation}`)}
         >
@@ -148,6 +151,8 @@ export default function TeamsScreen() {
             )}
           </View>
         </TouchableOpacity>
+        <FavoriteButton kind="team" id={team.abbreviation} name={team.nameZhCN || team.abbreviation} />
+        </View>
       </AnimatedSection>
     );
   };
@@ -222,8 +227,11 @@ export default function TeamsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={() => { void refetch(); }}
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              try { await refetch(); } finally { setRefreshing(false); }
+            }}
             tintColor={COLORS.accent}
           />
         }
@@ -292,13 +300,14 @@ const styles = StyleSheet.create({
   teamsList: {
     gap: 8,
   },
+  teamTarget: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   teamCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingLeft: 8,
+    paddingVertical: 4,
     minHeight: 62,
   },
   rankSide: {
@@ -325,9 +334,9 @@ const styles = StyleSheet.create({
     color: COLORS.textMain,
   },
   teamLogo: {
-    width: 40,
-    height: 40,
-    marginHorizontal: 12,
+    width: 32,
+    height: 32,
+    marginHorizontal: 7,
   },
   teamInfo: {
     flex: 1,

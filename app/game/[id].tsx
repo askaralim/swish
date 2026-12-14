@@ -1,3 +1,4 @@
+import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
@@ -11,7 +12,6 @@ import {
   ActivityIndicator,
   Dimensions,
   Animated,
-  useAnimatedValue,
   Platform,
   Alert
 } from 'react-native';
@@ -403,6 +403,17 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     periods.reduce((total,n) => total + Number(points(team,n)), 0) === Number(team.score));
   const halves = verified ? [1,3].map(n => sides.map(team =>
     Number(points(team,n)) + Number(points(team,n+1)))) : null;
+  const winner = Number(awayTeam.score) > Number(homeTeam.score) ? 0 : 1;
+  const loser = 1 - winner;
+  const comeback = halves && halves[0][loser] - halves[0][winner];
+  // Legacy summaries can attribute fewer turnovers to the winner even when the totals disagree.
+  const totals = game.boxscore?.teamStatistics;
+  const turnovers = teams.map(team => [totals?.team1, totals?.team2]
+    .find(row => row?.teamAbbreviation === team.abbreviation)?.turnovers);
+  const turnoverRecap = summary.includes('失误') && turnovers.every(Number.isFinite) &&
+    turnovers[winner] > turnovers[loser]
+    ? `${teams[winner].nameZhCN}全场失误 ${turnovers[winner]} 次，${teams[loser].nameZhCN}失误 ${turnovers[loser]} 次。${teams[winner].nameZhCN}最终以 ${teams[winner].score}–${teams[loser].score} 取胜。`
+    : null;
   const gameStatusLabel =
     game.gameStatus === 3 ? '已结束' :
     game.gameStatus === 2 ? '' :
@@ -752,6 +763,11 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                 <Text style={[styles.periodValueBox, styles.periodScore, styles.periodTotalScore]}>{team.score}</Text>
               </View>
             ))}
+            {halves && comeback != null && comeback > 0 && periods.length === 4 && (
+              <Text style={[styles.aiText, { marginTop: 14 }]}>
+                {sides[winner].nameZhCN}半场落后 {comeback} 分，下半场打出 {halves[1][winner]}–{halves[1][loser]}，逆转取胜。
+              </Text>
+            )}
             {halves && <View style={styles.flow}>
               {halves.map((half,i) => (
                 <View key={i} style={styles.half}>
@@ -771,7 +787,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       {isScheduled && renderInjuries()}
 
       {/* 2. Understanding (AI Summary) */}
-      {isFinished && (
+      {isFinished && !!(isLoadingSummary || summary) && (
         <AnimatedSection index={1} visible={isDataLoaded}>
           <View style={styles.highlightSection}>
             <LinearGradient
@@ -780,7 +796,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             >
               <View style={styles.aiHeader}>
                 <Ionicons name="sparkles" size={14} color={COLORS.accent} />
-                <Text style={styles.aiTitle}>AI 战报 · 自动生成，仅供参考</Text>
+                <Text style={styles.aiTitle}>{turnoverRecap ? '赛后数据' : 'AI 战报 · 自动生成，仅供参考'}</Text>
               </View>
               {isLoadingSummary ? (
                 <View style={styles.aiLoadingContainer}>
@@ -790,7 +806,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                   <Text style={styles.aiLoadingText}>正在生成 AI 比赛总结...</Text>
                 </View>
               ) : summary ? (
-                <Text style={styles.aiText}>{summary}</Text>
+                <Text style={styles.aiText}>{turnoverRecap ?? summary}</Text>
               ) : (
                 <Text style={styles.aiText}>暂无 AI 总结</Text>
               )}

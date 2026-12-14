@@ -1,5 +1,6 @@
+import { useAnimatedValue } from '../utils/useAnimatedValue';
 import React, { useEffect } from 'react';
-import { View, Animated, useAnimatedValue, StyleSheet, ViewStyle, DimensionValue, Platform } from 'react-native';
+import { View, Animated, StyleSheet, ViewStyle, DimensionValue, Platform } from 'react-native';
 import { COLORS } from '../constants/theme';
 
 interface SkeletonProps {

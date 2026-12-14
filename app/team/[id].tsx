@@ -1,3 +1,4 @@
+import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
@@ -12,7 +13,6 @@ import {
   ActivityIndicator, 
   Dimensions, 
   Animated,
-  useAnimatedValue,
   Platform 
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -431,12 +431,20 @@ export default function TeamDetailScreen() {
     return (
       <View style={styles.tabContent}>
         <AnimatedSection index={0} visible={isDataLoaded}>
+          {renderNextGamesSection()}
+        </AnimatedSection>
+
+        <AnimatedSection index={1} visible={isDataLoaded}>
+          {renderRecentGamesSection()}
+        </AnimatedSection>
+
+        <AnimatedSection index={2} visible={isDataLoaded}>
           <View style={styles.section}>
             {renderStatsGrid()}
           </View>
         </AnimatedSection>
 
-        <AnimatedSection index={1} visible={isDataLoaded}>
+        <AnimatedSection index={3} visible={isDataLoaded}>
           <View style={styles.section}>
             <Text style={styles.sectionHeader}>球队领袖</Text>
             {!leaders ? (
@@ -448,14 +456,6 @@ export default function TeamDetailScreen() {
               </View>
             )}
           </View>
-        </AnimatedSection>
-
-        <AnimatedSection index={2} visible={isDataLoaded}>
-          {renderNextGamesSection()}
-        </AnimatedSection>
-
-        <AnimatedSection index={3} visible={isDataLoaded}>
-          {renderRecentGamesSection()}
         </AnimatedSection>
       </View>
     );
