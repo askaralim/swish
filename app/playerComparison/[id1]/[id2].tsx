@@ -143,28 +143,28 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
     }, [])
   );
 
-  const { data: player1Details, isLoading: isLoadingP1Details, error: errorP1Details } = useQuery({
+  const { data: player1Details, isLoading: isLoadingP1Details, error: errorP1Details, refetch: retryP1Details } = useQuery({
     queryKey: ['playerDetails', player1Id],
     queryFn: () => fetchPlayerDetails(player1Id!),
     enabled: !!player1Id,
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: player1BasicStats, isLoading: isLoadingP1Stats, error: errorP1Stats } = useQuery({
+  const { data: player1BasicStats, isLoading: isLoadingP1Stats, error: errorP1Stats, refetch: retryP1Stats } = useQuery({
     queryKey: ['playerBasicStats', player1Id],
     queryFn: () => fetchPlayerCurrentStats(player1Id!),
     enabled: !!player1Id,
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: player2Details, isLoading: isLoadingP2Details, error: errorP2Details } = useQuery({
+  const { data: player2Details, isLoading: isLoadingP2Details, error: errorP2Details, refetch: retryP2Details } = useQuery({
     queryKey: ['playerDetails', player2Id],
     queryFn: () => fetchPlayerDetails(player2Id!),
     enabled: !!player2Id,
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: player2BasicStats, isLoading: isLoadingP2Stats, error: errorP2Stats } = useQuery({
+  const { data: player2BasicStats, isLoading: isLoadingP2Stats, error: errorP2Stats, refetch: retryP2Stats } = useQuery({
     queryKey: ['playerBasicStats', player2Id],
     queryFn: () => fetchPlayerCurrentStats(player2Id!),
     enabled: !!player2Id,
@@ -324,7 +324,12 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
         {error ? (
           <ErrorState
             message={error instanceof Error ? error.message : '无法获取球员数据'}
-            onRetry={() => { /* Refetch logic here if needed */ }}
+            onRetry={() => {
+              if (errorP1Details) retryP1Details();
+              if (errorP1Stats) retryP1Stats();
+              if (errorP2Details) retryP2Details();
+              if (errorP2Stats) retryP2Stats();
+            }}
           />
         ) : (
           <View style={styles.comparisonContainer}>
@@ -360,11 +365,13 @@ function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
           </View>
         )}
 
-        {player1Data && player2Data && !isLoading && (
+        {!isLoading && !error && player1Id && player2Id && (!player1Data || !player2Data || player1BasicStats?.season !== player2BasicStats?.season) &&
+          <Text style={comparisonStyles.sectionTitle}>暂无同一赛季数据，请更换球员</Text>}
+        {player1Data && player2Data && !isLoading && !error && player1BasicStats?.season === player2BasicStats?.season && (
           <View style={comparisonStyles.statsSection}>
-            <Text style={comparisonStyles.sectionTitle}>赛季数据对比</Text>
+            <Text style={comparisonStyles.sectionTitle}>{player1BasicStats?.season} 赛季场均数据</Text>
             <View style={comparisonStyles.statsContainer}>
-              <ComparisonStat label="出场" player1Value={player1Data.stats.gamesPlayed} player2Value={player2Data.stats.gamesPlayed} highlightHigher={true} />
+              <ComparisonStat label="出场场次" player1Value={player1Data.stats.gamesPlayed} player2Value={player2Data.stats.gamesPlayed} highlightHigher={true} />
               <ComparisonStat label="得分" player1Value={player1Data.stats.points} player2Value={player2Data.stats.points} highlightHigher={true} />
               <ComparisonStat label="篮板" player1Value={player1Data.stats.rebounds} player2Value={player2Data.stats.rebounds} highlightHigher={true} />
               <ComparisonStat label="助攻" player1Value={player1Data.stats.assists} player2Value={player2Data.stats.assists} highlightHigher={true} />

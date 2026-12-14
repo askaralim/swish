@@ -59,6 +59,18 @@ export async function registerForPushNotifications(): Promise<string | null> {
   return tokenData.data;
 }
 
+export async function unregisterPushNotifications(): Promise<void> {
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+  if (!projectId) throw new Error('Missing push project');
+  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  const response = await fetch(`${API_BASE_URL}/api/v1/notifications/unregister`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+  if (!response.ok) throw new Error('Push opt-out failed');
+}
+
 async function postRegisterToken(token: string): Promise<Response> {
   return fetch(`${API_BASE_URL}/api/v1/notifications/register`, {
     method: 'POST',

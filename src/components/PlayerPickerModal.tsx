@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchTeams, fetchPlayersByTeam } from '../services/api';
 import { COLORS } from '../constants/theme';
+import { ErrorState } from './ErrorState';
 import { Skeleton } from './Skeleton';
 import { getTeamImage } from '../utils/teamImages';
 
@@ -11,7 +12,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const NUM_COLUMNS = 4;
 const GRID_GAP = 8;
 const H_PADDING = 16;
-const TEAM_GRID_MAX_HEIGHT = 200;
 const TEAM_CELL_SIZE = (SCREEN_WIDTH - H_PADDING * 2 - GRID_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
 interface PlayerPickerModalProps {
@@ -31,7 +31,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
 }) => {
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
-  const { data: teamsData, isLoading: isLoadingTeams } = useQuery({
+  const { data: teamsData, isLoading: isLoadingTeams, isError: teamsFailed, refetch: retryTeams } = useQuery({
     queryKey: ['teams'],
     queryFn: fetchTeams,
     staleTime: Infinity,
@@ -39,7 +39,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
 
   const teams = useMemo(() => teamsData?.teams || [], [teamsData]);
 
-  const { data: playersData, isLoading: isLoadingPlayers } = useQuery({
+  const { data: playersData, isLoading: isLoadingPlayers, isError: rosterFailed, refetch: retryRoster } = useQuery({
     queryKey: ['playersByTeam', selectedTeam],
     queryFn: () => fetchPlayersByTeam(selectedTeam!),
     enabled: !!selectedTeam,
@@ -70,20 +70,20 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
     >
       <View style={[styles.container, { backgroundColor: COLORS.bg }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>选择球员</Text>
+          <Text style={styles.title}>选择对比球员</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
             <Ionicons name="close-circle" size={28} color={COLORS.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.teamSection}>
+        {!selectedTeam ? <View style={styles.teamSection}>
           <Text style={styles.teamSectionTitle}>选择球队</Text>
           <ScrollView
             style={styles.teamGridScroll}
             contentContainerStyle={styles.teamGridScrollContent}
             showsVerticalScrollIndicator={true}
           >
-            {isLoadingTeams ? (
+            {teamsFailed ? <ErrorState message="无法加载球队" onRetry={() => retryTeams()} /> : isLoadingTeams ? (
               <View style={styles.teamGrid}>
                 {[1,2,3,4,5,6,7,8].map((i) => {
                   const isLastInRow = (i - 1) % NUM_COLUMNS === NUM_COLUMNS - 1;
@@ -97,7 +97,6 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
             ) : (
               <View style={styles.teamGrid}>
                 {teams.map((team: any, index: number) => {
-                  const isSelected = selectedTeam === team.abbreviation;
                   const logo = getTeamImage(team.abbreviation);
                   const isLastInRow = index % NUM_COLUMNS === NUM_COLUMNS - 1;
                   return (
@@ -106,7 +105,6 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
                       style={[
                         styles.teamCell,
                         { width: TEAM_CELL_SIZE, marginRight: isLastInRow ? 0 : GRID_GAP },
-                        isSelected && styles.teamCellActive,
                       ]}
                       onPress={() => setSelectedTeam(team.abbreviation)}
                     >
@@ -117,31 +115,20 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
                           <Text style={styles.teamAbbr}>{team.abbreviation}</Text>
                         </View>
                       )}
+                      <Text style={styles.teamCellLabel}>{team.nameZhCN || team.abbreviation}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
             )}
           </ScrollView>
-          {selectedTeam && (
-            <TouchableOpacity style={styles.clearTeamButton} onPress={() => setSelectedTeam(null)}>
-              <Ionicons name="close-circle-outline" size={18} color={COLORS.accent} />
-              <Text style={styles.clearTeamText}>更换球队</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <ScrollView
-          style={styles.playerListScroll}
-          contentContainerStyle={styles.playerListContent}
-          showsVerticalScrollIndicator={true}
-        >
-          {!selectedTeam ? (
-            <View style={styles.emptyState}>
-              <Ionicons name="basketball-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={styles.emptyText}>选择上方球队查看球员</Text>
-            </View>
-          ) : isLoadingPlayers ? (
+        </View> : <>
+          <TouchableOpacity style={styles.clearTeamButton} onPress={() => setSelectedTeam(null)}>
+            <Ionicons name="chevron-back" size={18} color={COLORS.accent} />
+            <Text style={styles.clearTeamText}>{playersData?.team?.displayName || selectedTeam}  ·  更换球队</Text>
+          </TouchableOpacity>
+        <ScrollView key={selectedTeam} style={styles.playerListScroll} contentContainerStyle={styles.playerListContent}>
+          {rosterFailed ? <ErrorState message="无法加载阵容" onRetry={() => retryRoster()} /> : isLoadingPlayers ? (
             [1,2,3,4,5,6].map(i => (
               <View key={i} style={styles.skeletonRow}>
                 <Skeleton width={40} height={40} borderRadius={20} marginRight={12} />
@@ -172,6 +159,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
             </View>
           )}
         </ScrollView>
+        </>}
       </View>
     </Modal>
   );
@@ -198,6 +186,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   teamSection: {
+    flex: 1,
     paddingHorizontal: H_PADDING,
     paddingTop: 12,
     paddingBottom: 16,
@@ -225,18 +214,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  teamCellActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: 'rgba(29, 155, 240, 0.1)',
-  },
   teamLogo: {
-    width: TEAM_CELL_SIZE - 24,
-    height: TEAM_CELL_SIZE - 24,
+    width: Math.min(40, TEAM_CELL_SIZE - 24),
+    height: Math.min(40, TEAM_CELL_SIZE - 24),
     marginBottom: 4,
   },
   teamLogoPlaceholder: {
-    width: TEAM_CELL_SIZE - 24,
-    height: TEAM_CELL_SIZE - 24,
+    width: Math.min(40, TEAM_CELL_SIZE - 24),
+    height: Math.min(40, TEAM_CELL_SIZE - 24),
     borderRadius: 8,
     backgroundColor: COLORS.card,
     alignItems: 'center',
@@ -249,13 +234,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   teamCellLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
+    color: COLORS.muted,
+    fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  teamCellLabelActive: {
-    color: COLORS.accent,
   },
   clearTeamButton: {
     flexDirection: 'row',
@@ -271,7 +253,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   teamGridScroll: {
-    height: TEAM_GRID_MAX_HEIGHT,
+    flex: 1,
   },
   teamGridScrollContent: {
     paddingBottom: 8,

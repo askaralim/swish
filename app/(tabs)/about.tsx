@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Favorite, FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View,
+  View, Image, Alert,
   Text,
   StyleSheet,
   ScrollView,
@@ -17,16 +17,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { COLORS } from '../../src/constants/theme';
-import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { LinearGradient } from 'expo-linear-gradient';
+import { getTeamImage } from '../../src/utils/teamImages';
 import { getPushOptIn, setPushOptIn } from '../../src/services/pushPreferences';
 import {
-  registerForPushNotifications,
+  registerForPushNotifications, unregisterPushNotifications,
   sendPushTokenToServer,
 } from '../../src/services/notifications';
 import { usePostHog } from 'posthog-react-native';
 
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { DayPicker, Game, Score, Star, useMatchDay } from '../../src/components/MatchDay';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { gameTime, Game, Star, useMatchDay } from '../../src/components/MatchDay';
 import { fetchGameDetail, fetchPlayerDetails, fetchTeamRecentGames } from '../../src/services/api';
 import { ErrorState } from '../../src/components/ErrorState';
 
@@ -47,8 +48,28 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
   });
   const box = detail.data?.boxscore?.teams?.flatMap(t => [...(t.starters || []), ...(t.bench || []), ...(t.didNotPlay || [])]);
   return (
-    <View style={styles.group}>
-      <TouchableOpacity onPress={() => router.push(`/game/${game.gameId}`)}><Score game={game} /></TouchableOpacity>
+    <LinearGradient colors={['#203853', '#121D2A', '#14171D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.group}>
+      <TouchableOpacity onPress={() => router.push(`/game/${game.gameId}`)}>
+        <View style={styles.match}>
+          {[game.awayTeam, game.homeTeam].map((team, i) => <React.Fragment key={team.abbreviation}>
+            {i === 1 && <View style={{ alignItems: 'center', flex: 1.55 }}>
+              <Text style={styles.score} numberOfLines={1} adjustsFontSizeToFit>
+                {started ? `${game.awayTeam.score ?? '–'} – ${game.homeTeam.score ?? '–'}` : gameTime(game)}
+              </Text>
+              <Text style={[styles.kicker, game.gameStatus === 2 && { color: '#FF927F' }]}>{started ? gameTime(game) : game.gameStatus === 1 ? '北京时间' : ''}</Text>
+            </View>}
+            <View style={{ alignItems: 'center', flex: 1, gap: 7 }}>
+              <Image source={getTeamImage(team.abbreviation)} style={styles.logo} />
+              <Text style={styles.heading}>{team.nameZhCN || team.abbreviation}</Text>
+              <Text style={styles.caption}>{i ? '主场' : '客场'}</Text>
+            </View>
+          </React.Fragment>)}
+        </View>
+        <View style={styles.cta}>
+          <Text style={styles.kicker}>{game.gameStatus === 3 ? '战报与数据' : game.gameStatus === 2 ? '比赛实况' : '查看对阵'}</Text>
+          <Ionicons name="chevron-forward" size={14} color="#B5D9FF" />
+        </View>
+      </TouchableOpacity>
       {started && players.length > 0 && <View style={[styles.bar, { marginTop: 12 }]}>
         <View style={{ flex: 1 }} />
         {['分','板','助','GIS'].map((label,i) => <Text key={label} style={[styles.stat, i === 3 && styles.gis, styles.caption]}>{label}</Text>)}
@@ -73,29 +94,57 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
           </>}
         </TouchableOpacity>;
       })}
-    </View>
+    </LinearGradient>
   );
 }
 
-function IdleFavorite({ item }: { item: Favorite }) {
+type Fixture = {
+  id: string; date: string; dateFormatted: { shortDate: string }; won?: boolean;
+  awayTeam: Game['awayTeam']; homeTeam: Game['homeTeam'];
+};
+
+function TeamForm({ team }: { team: Favorite }) {
   const router = useRouter();
-  const { data } = useQuery({
-    queryKey: ['teamRecentGames', item.id],
-    queryFn: () => fetchTeamRecentGames(item.id, { limit: 5 }),
-    enabled: item.kind === 'team',
+  const [upcoming, setUpcoming] = useState(false);
+  const { data, isPending, isError, refetch } = useQuery<{ last5Games: Fixture[]; next3Games: Fixture[] }>({
+    queryKey: ['teamRecentGames', team.id],
+    queryFn: () => fetchTeamRecentGames(team.id, { limit: 5 }),
     staleTime: 300000,
   });
-  const last = item.kind === 'team' && data?.last5Games?.[0];
-  return <View>
-    <TouchableOpacity style={styles.row} onPress={() => router.push(`/${item.kind}/${item.id}`)}>
-      <Text style={[styles.label, { flex: 1 }]}>{item.name}</Text>
-      <Text style={styles.caption}>{item.teamAbbreviation ? '当日无比赛' : '球队待更新'} ›</Text>
+  const recent = data?.last5Games ?? [];
+  const wins = recent.filter(g => g.won).length;
+  const fixtures = upcoming ? data?.next3Games ?? [] : recent;
+  return <View style={[styles.card, { marginBottom: 18 }]}>
+    <TouchableOpacity style={styles.row} onPress={() => router.push(`/team/${team.id}`)}>
+      <Image source={getTeamImage(team.id)} style={{ width: 44, height: 44 }} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={styles.heading}>{team.name}</Text>
+        <Text style={styles.caption}>{recent.length ? `近${recent.length}场  ·  ${wins}胜 ${recent.length - wins}负` : '球队详情'}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color={COLORS.muted} />
     </TouchableOpacity>
-    {last?.id && last.awayTeam?.score != null && last.homeTeam?.score != null &&
-      <TouchableOpacity style={styles.row} onPress={() => router.push(`/game/${last.id}`)}>
-        <Text style={styles.caption}>最近一场 · {last.dateFormatted?.date}</Text>
-        <Text style={styles.link}>{last.awayTeam.nameZhCN} {last.awayTeam.score} – {last.homeTeam.score} {last.homeTeam.nameZhCN} ›</Text>
-      </TouchableOpacity>}
+    <View style={styles.switcher}>
+      {['近期战绩','未来赛程'].map((title, i) => <TouchableOpacity key={title} onPress={() => setUpcoming(i === 1)}
+        style={[styles.segment, upcoming === Boolean(i) && { backgroundColor: '#30343D' }]}>
+        <Text style={{ color: upcoming === Boolean(i) ? 'white' : COLORS.muted, fontWeight: '600' }}>{title}</Text>
+      </TouchableOpacity>)}
+    </View>
+    {isPending ? <ActivityIndicator style={styles.row} /> : isError ? <ErrorState message="暂时无法加载球队赛程" onRetry={() => refetch()} /> :
+      !fixtures.length ? <Text style={[styles.caption, styles.row]}>暂无比赛</Text> :
+      fixtures.map(g => {
+        const home = g.homeTeam.abbreviation === team.id;
+        const opponent = home ? g.awayTeam : g.homeTeam;
+        const own = home ? g.homeTeam : g.awayTeam;
+        const tip = new Date(g.date).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, hour: '2-digit', minute: '2-digit' });
+        return <TouchableOpacity key={g.id} style={styles.fixture} onPress={() => router.push(`/game/${g.id}`)}>
+          <Text style={[styles.caption, { width: 62 }]}>{g.dateFormatted.shortDate}</Text>
+          <Text style={styles.caption}>{home ? '主' : '客'}</Text>
+          <Image source={getTeamImage(opponent.abbreviation)} style={{ width: 24, height: 24 }} />
+          <Text style={[styles.label, { flex: 1 }]}>{opponent.nameZhCN || opponent.abbreviation}</Text>
+          <Text style={styles.result}>{upcoming ? tip : `${own.score} – ${opponent.score}`}</Text>
+          {!upcoming && <Text style={{ color: g.won ? '#54DAB0' : '#FF8987', fontWeight: '700' }}>{g.won ? '胜' : '负'}</Text>}
+        </TouchableOpacity>;
+      })}
   </View>;
 }
 
@@ -105,7 +154,8 @@ export default function AboutScreen() {
   const [settings, setSettings] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const favorites = useFavorites();
-  const { schedule, games, performers, ranking, date } = useMatchDay();
+  const client = useQueryClient();
+  const { schedule, games, performers, ranking, date, day, offset, setOffset } = useMatchDay();
   const list = favorites.data ?? [];
   const unknown = list.filter(f => f.kind === 'player' && !f.teamAbbreviation && !performers.some(p => String(p.id) === f.id));
   const profiles = useQueries({ queries: unknown.map(p => ({
@@ -117,37 +167,53 @@ export default function AboutScreen() {
   const groups = games.map(game => ({ game, items: entries.filter(f =>
     f.teamAbbreviation && [game.awayTeam.abbreviation, game.homeTeam.abbreviation].includes(f.teamAbbreviation))
   })).filter(g => g.items.length).sort((a,b) => Number(b.game.gameStatus === 2) - Number(a.game.gameStatus === 2));
-  const idle = entries.filter(f => !groups.some(g => g.items.includes(f)));
+  const teams = entries.filter(f => f.kind === "team");
+  const idle = entries.filter(f => f.kind === "player" && !groups.some(g => g.items.includes(f)));
   async function refresh() {
     setRefreshing(true);
     try {
       await Promise.all([favorites.refetch(), schedule.refetch(), ranking.isEnabled && ranking.refetch(),
+        ...teams.map(t => client.invalidateQueries({ queryKey: ['teamRecentGames', t.id] })),
         ...profiles.filter(p => p.isError).map(p => p.refetch())]);
     } finally { setRefreshing(false); }
   }
   return <View style={styles.container}>
-    <ScreenHeader title="我的" insetsTop={insets.top} rightElement={
-      <TouchableOpacity style={styles.action} onPress={() => setSettings(true)}><Text style={styles.link}>设置与关注</Text></TouchableOpacity>
-    } />
-    <DayPicker />
+    <View style={[styles.top, { paddingTop: insets.top + 4 }]}>
+      <Text style={styles.title}>我的关注</Text>
+      <TouchableOpacity accessibilityLabel="设置与关注" style={styles.icon} onPress={() => setSettings(true)}>
+        <Ionicons name="options-outline" size={23} color="white" />
+      </TouchableOpacity>
+    </View>
     <ScrollView key={date} contentContainerStyle={styles.contentContainer}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}>
       {favorites.isPending ? <ActivityIndicator /> : favorites.isError ? <ErrorState message="暂时无法读取关注" onRetry={refresh} /> :
         !list.length ? <View style={[styles.group, { padding: 24, gap: 10 }]}>
-          <Text style={styles.heading}>今天想看谁？</Text>
-          <Text style={styles.value}>点亮星标，在这里看比赛和球员表现。</Text>
-          <TouchableOpacity style={styles.action} onPress={() => router.navigate('/players')}><Text style={styles.link}>去数据榜选球员 ›</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.action} onPress={() => router.navigate('/teams')}><Text style={styles.link}>去选球队 ›</Text></TouchableOpacity>
+          <Text style={styles.heading}>关注你的主队</Text>
+          <Text style={styles.value}>在球队或球员页点亮星标，集中查看赛程、战绩和个人表现。</Text>
+          <TouchableOpacity style={styles.action} onPress={() => router.navigate('/teams')}><Text style={styles.link}>浏览球队 ›</Text></TouchableOpacity>
         </View> : <>
           <View style={styles.bar}>
-            <Text style={styles.heading}>关注的比赛 · {groups.length}</Text>
-            <TouchableOpacity style={styles.action} onPress={() => router.navigate('/players')}><Text style={styles.link}>＋ 找球员</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setOffset(0)} accessibilityLabel="回到今天" style={styles.action}>
+              <Text style={styles.heading}>{['前天','昨天','今天','明天','后天'][offset+2]}  <Text style={styles.kicker}>{day.getMonth()+1}月{day.getDate()}日 · 周{'日一二三四五六'[day.getDay()]}</Text></Text>
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row' }}>
+              {[-1,1].map(n => <TouchableOpacity accessibilityLabel={n < 0 ? '前一天' : '后一天'} key={n} style={styles.arrow}
+                disabled={Math.abs(offset+n)>2} onPress={() => setOffset(offset+n)}>
+                <Ionicons name={n < 0 ? 'chevron-back' : 'chevron-forward'} size={20} color={Math.abs(offset+n)>2 ? COLORS.divider : 'white'} />
+              </TouchableOpacity>)}
+            </View>
           </View>
           {schedule.isPending && <ActivityIndicator />}
           {(schedule.isError || ranking.isError) && <ErrorState message="比赛数据更新失败" onRetry={refresh} />}
           {groups.map(({ game, items }) => <FollowedGame key={game.gameId} game={game} players={items.filter(f => f.kind === 'player')} performers={performers} />)}
+          {schedule.data && !groups.length && <Text style={[styles.kicker, { marginBottom: 16 }]}>这天没有关注的比赛</Text>}
+          {teams.length > 0 && <Text style={[styles.heading, { marginVertical: 14 }]}>我的球队</Text>}
+          {teams.map(team => <TeamForm key={team.id} team={team} />)}
           {schedule.data && idle.length > 0 && <View style={styles.card}>
-            {idle.map(f => <IdleFavorite key={f.kind + f.id} item={f} />)}
+            {idle.map(f => <TouchableOpacity key={f.id} style={styles.row} onPress={() => router.push(`/player/${f.id}`)}>
+              <Text style={styles.label}>{f.name}</Text>
+              <Text style={styles.caption}>{f.teamAbbreviation ? '当日无比赛' : '球队待更新'} ›</Text>
+            </TouchableOpacity>)}
           </View>}
         </>}
     </ScrollView>
@@ -189,125 +255,105 @@ function Settings({ close }: { close: () => void }) {
   };
 
   const onTogglePush = async (value: boolean) => {
-    posthog.capture('push_notifications_toggled', { enabled: value });
     setPushBusy(true);
     try {
       if (value) {
         const token = await registerForPushNotifications();
-        if (token) {
-          const ok = await sendPushTokenToServer(token);
-          if (ok) {
-            await setPushOptIn(true);
-            setPushEnabled(true);
-          }
+        if (!token) {
+          Alert.alert('未开启通知', '请在系统设置中允许 Swish 发送通知。');
+          return;
         }
-        const stillOn = await getPushOptIn();
-        setPushEnabled(stillOn);
+        if (!await sendPushTokenToServer(token)) throw new Error('Registration failed');
       } else {
-        await setPushOptIn(false);
-        setPushEnabled(false);
+        await unregisterPushNotifications();
       }
+      await setPushOptIn(value);
+      setPushEnabled(value);
+      posthog.capture('push_notifications_toggled', { enabled: value });
+    } catch {
+      Alert.alert('提醒设置未更新', '请检查网络连接并重试。');
     } finally {
       setPushBusy(false);
     }
   };
 
+  const [gisOpen, setGisOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const teams = favorites?.filter(f => f.kind === 'team') ?? [];
+  const players = favorites?.filter(f => f.kind === 'player') ?? [];
   return (
-    <View style={styles.container}>
-      <ScreenHeader title="设置与关注" rightElement={<TouchableOpacity onPress={close} style={styles.action}><Text style={styles.link}>完成</Text></TouchableOpacity>} insetsTop={insets.top} />
-
+    <View style={[styles.container, { backgroundColor: '#0B0C0F' }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
+        <Text style={styles.title}>设置</Text>
+        <TouchableOpacity onPress={close} style={styles.icon} accessibilityLabel="完成">
+          <Ionicons name="close" size={22} color="white" />
+        </TouchableOpacity>
+      </View>
       <ScrollView contentContainerStyle={styles.contentContainer}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>我的关注 · 仅保存在本机</Text>
-          <View style={styles.card}>
-            {favorites?.map(item => (
-              <View key={item.kind + item.id} style={styles.row}>
-                <TouchableOpacity style={{ flex: 1 }} onPress={() => { close(); router.push(`/${item.kind}/${item.id}`); }}>
-                  <Text style={styles.label}>{item.name}</Text>
-                  <Text style={styles.pushHint}>{item.kind === 'player' ? '球员' : '球队'}</Text>
+        <View style={styles.bar}>
+          <Text style={styles.heading}>管理关注</Text>
+          {!!favorites?.length && <TouchableOpacity style={styles.action} onPress={() => setEditing(!editing)}>
+            <Text style={styles.link}>{editing ? '完成' : '编辑'}</Text>
+          </TouchableOpacity>}
+        </View>
+        <View style={styles.card}>
+          {[...teams, ...players].map((item, i) => (
+            <View key={item.kind + item.id}>
+              {i > 0 && <View style={styles.divider} />}
+              <View style={styles.row}>
+                <TouchableOpacity style={[styles.inline, { flex: 1 }]} onPress={() => { close(); router.push(`/${item.kind}/${item.id}`); }}>
+                  {item.kind === 'team' || item.teamAbbreviation ?
+                    <Image source={getTeamImage(item.kind === 'team' ? item.id : item.teamAbbreviation)} style={{ width: 38, height: 38 }} /> :
+                    <Ionicons name="person-circle-outline" color={COLORS.muted} size={38} />}
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.label}>{item.name}</Text>
+                    <Text style={styles.caption}>{item.kind === 'team' ? '球队' : '球员'}  ·  {item.kind === 'team' ? item.id : item.teamAbbreviation ?? '个人资料'}</Text>
+                  </View>
+                  {!editing && <Ionicons name="chevron-forward" size={17} color={COLORS.muted} />}
                 </TouchableOpacity>
-                <FavoriteButton {...item} />
+                {editing && <FavoriteButton {...item} />}
               </View>
-            ))}
-            {!favorites?.length && <View style={styles.row}>
-              <Text style={styles.value}>{isError ? '暂时无法读取关注' : '点球员或球队旁的星标，优先查看相关比赛。'}</Text>
-            </View>}
-          </View>
-        </View>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>GIS 怎么看？</Text>
-          <Text style={styles.value}>综合得分、效率、篮板、助攻和防守等表现，扣除失误等影响。获胜加 2 分，按单场排名。</Text>
-        </View>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>应用信息</Text>
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.label}>版本</Text>
-              <Text style={styles.value}>
-                {appVersion}{buildVersion ? ` (${buildVersion})` : ''}
-              </Text>
             </View>
-          </View>
+          ))}
+          {!favorites?.length && <Text style={[styles.kicker,styles.row]}>{isError ? '暂时无法读取关注' : '还没有关注球队或球员'}</Text>}
+          <View style={styles.divider} />
+          <TouchableOpacity style={styles.row} onPress={() => { close(); router.navigate('/teams'); }}>
+            <View style={styles.inline}><Ionicons name="add-circle-outline" size={23} color={COLORS.accent} /><Text style={styles.link}>添加球队</Text></View>
+          </TouchableOpacity>
         </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>提醒</Text>
-          <View style={styles.card}>
-            <View style={styles.rowMultiline}>
-              <View style={styles.pushTextCol}>
-                <Text style={styles.label}>开启比赛提醒</Text>
-                <Text style={styles.pushHint}>
-                  末节关键时刻、本场 GIS 表现推送。可随时关闭。
-                </Text>
-              </View>
-              {pushLoading ? (
-                <ActivityIndicator color={COLORS.accent} />
-              ) : (
-                <Switch
-                  value={pushEnabled}
-                  onValueChange={onTogglePush}
-                  disabled={pushBusy}
-                  trackColor={{ false: COLORS.divider, true: COLORS.accent + '88' }}
-                  thumbColor={pushEnabled ? COLORS.accent : '#888'}
-                />
-              )}
-            </View>
+        <Text style={styles.hint}>{editing ? '轻点星标取消关注' : `${teams.length} 支球队 · ${players.length} 名球员，关注仅保存在本机`}</Text>
+        <Text style={styles.sectionTitle}>通知</Text>
+        <View style={[styles.card,styles.row]}>
+          <Ionicons name="notifications-outline" size={22} color="#FFBE66" />
+          <View style={{ flex: 1, gap: 5 }}>
+            <Text style={styles.label}>比赛提醒</Text>
+            <Text style={styles.caption}>全部比赛的末节胶着时刻和赛后最佳</Text>
           </View>
+          {pushLoading || pushBusy ? <ActivityIndicator /> :
+            <Switch value={pushEnabled} onValueChange={onTogglePush} trackColor={{ true: COLORS.accent }} />}
         </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>法律声明</Text>
-          <View style={styles.card}>
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => {
-                posthog.capture('privacy_policy_tapped');
-                handlePressLink('https://swishinsight.com/privacy/');
-              }}
-            >
-              <Text style={styles.label}>隐私政策</Text>
-              <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
-            </TouchableOpacity>
-            <View style={styles.divider} />
-          </View>
+        <Text style={styles.sectionTitle}>了解 Swish</Text>
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.row} onPress={() => setGisOpen(!gisOpen)}>
+            <Ionicons name="stats-chart-outline" size={21} color="#70BFFF" />
+            <Text style={[styles.label,{ flex: 1 }]}>GIS 评分说明</Text>
+            <Ionicons name={gisOpen ? 'chevron-up' : 'chevron-down'} size={17} color={COLORS.muted} />
+          </TouchableOpacity>
+          {gisOpen && <Text style={styles.hint}>GIS 衡量单场表现，综合得分、投篮效率、篮板、助攻和防守，扣除失误等影响。获胜加 2 分。</Text>}
+          <View style={styles.divider} />
+          <TouchableOpacity style={styles.row} onPress={() => {
+            posthog.capture('privacy_policy_tapped');
+            handlePressLink('https://swishinsight.com/privacy/');
+          }}>
+            <Ionicons name="shield-checkmark-outline" size={22} color="#62D2B3" />
+            <Text style={[styles.label,{ flex: 1 }]}>隐私政策</Text>
+            <Ionicons name="open-outline" size={17} color={COLORS.muted} />
+          </TouchableOpacity>
         </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>数据来源</Text>
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.value}>
-                本应用为非官方统计展示工具，与 ESPN 或 NBA 无官方关联。
-              </Text>
-            </View>
-          </View>
-        </View>
-
         <View style={styles.footerBlock}>
-          <Text style={styles.footerText}>
-            Swish - 您的NBA伴侣。所有版权归属其各自所有者。
-          </Text>
-          <Text style={styles.icpText}>ICP备案号：沪ICP备2026014116号-1A</Text>
+          <Text style={styles.footerText}>Swish  {appVersion}{buildVersion ? ` (${buildVersion})` : ''}</Text>
+          <Text style={styles.footerText}>非官方统计工具，与 ESPN 或 NBA 无官方关联。</Text>
+          <Text style={styles.icpText}>沪ICP备2026014116号-1A</Text>
         </View>
       </ScrollView>
     </View>
@@ -315,10 +361,25 @@ function Settings({ close }: { close: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
+  title: { color: 'white', fontSize: 29, fontWeight: '800', letterSpacing: -0.6 },
+  icon: { height: 44, width: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#20232A' },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  match: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
+  logo: { width: 58, height: 58 },
+  score: { fontSize: 30, color: 'white', fontVariant: ['tabular-nums'], fontWeight: '800', letterSpacing: -0.8 },
+  kicker: { color: '#BDCEE1', lineHeight: 22, fontWeight: '500', fontSize: 14 },
+  cta: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF26', paddingTop: 12, gap: 4, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
+  switcher: { backgroundColor: '#0D0E11', marginHorizontal: 12, borderRadius: 12, padding: 3, flexDirection: 'row', marginBottom: 6 },
+  segment: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  fixture: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, marginHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.borderSubtle },
+  result: { fontSize: 16, fontVariant: ['tabular-nums'], fontWeight: '600', color: 'white' },
+  hint: { color: COLORS.muted, fontSize: 13, marginHorizontal: 10, marginVertical: 10, lineHeight: 20 },
   action: { minHeight: 44, justifyContent: 'center' },
   link: { color: COLORS.accent, fontWeight: '600', fontSize: 15 },
   heading: { fontSize: 18, fontWeight: '700', color: COLORS.textMain },
-  group: { backgroundColor: COLORS.card, borderRadius: 18, padding: 13, marginBottom: 12 },
+  group: { borderRadius: 22, padding: 14, marginBottom: 8 },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
   stat: { width: '10%', color: COLORS.textMain, fontVariant: ['tabular-nums'], textAlign: 'right', fontSize: 16 },
   gis: { width: '17%', color: COLORS.accent, fontWeight: '700' },
@@ -333,46 +394,19 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    color: COLORS.muted,
-    fontSize: 13,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 12,
-    paddingLeft: 8,
-  },
+  sectionTitle: { fontSize: 18, fontWeight: '700', color: 'white', marginTop: 22, marginBottom: 12 },
   card: {
     backgroundColor: COLORS.card,
-    borderRadius: 12,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  rowMultiline: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
     gap: 12,
-  },
-  pushTextCol: {
-    flex: 1,
-  },
-  pushHint: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 6,
-    lineHeight: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
   label: {
     color: COLORS.textMain,
@@ -380,8 +414,7 @@ const styles = StyleSheet.create({
   },
   value: {
     color: COLORS.muted,
-    fontSize: 16,
-    flex: 1,
+    fontSize: 16, lineHeight: 24,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
