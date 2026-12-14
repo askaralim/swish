@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swish · 比赛日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:white;font:14px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+main,dialog{width:min(100%,440px);margin:auto;background:black;padding:0 16px 100px;min-height:100dvh}
+button,select{color:inherit;font:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}button:active{opacity:.7}
+header,.row,nav,.entry,.score,.sides{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:68px}strong{font:italic 1000 30px Arial;letter-spacing:-2px}strong i,.on,.gis{color:#52b7ff}select{font-weight:600;padding:9px;background:#16161a;border-radius:10px}
+small,.muted,footer{color:#aaaab5;font-size:12px}h2{font-size:18px;margin:20px 0 12px}h3{font-size:15px;margin:16px 0 6px}
+#list .entry:first-child{background:linear-gradient(105deg,#132943,#101014);border-radius:14px;padding:8px}
+#list .entry:first-child .rank{color:#52b7ff}
+.match{display:block;width:100%;padding:12px 14px;background:#16161a;margin:8px 0;border-radius:14px}
+.match.row{display:flex}.match b{font-size:18px}.match small{display:block;margin-top:6px}
+#more{width:100%;text-align:center;padding:10px;color:#52b7ff}
+.score div{display:flex;gap:6px;align-items:center}.logo{width:24px;height:24px;object-fit:contain}
+.entry{border-bottom:1px solid #ffffff18;padding:7px 0;gap:5px}.entry>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:5px 0}
+.info{flex:1;min-width:0}.info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rank{font:bold italic 15px Arial;color:#919198;width:19px;text-align:center}
+.gis{font:bold 20px Arial}.avatar{width:42px;height:42px;background:#1b1b20;border-radius:50%;object-fit:cover}
+.star{font-size:23px;width:33px;text-align:center;height:44px;color:#97979f}.star.on{color:#ffc64d}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(440px,100%);background:#121216f7;border-top:1px solid #ffffff1a;padding:9px 18px max(12px,env(safe-area-inset-bottom));color:#a7a7af}
+nav button{flex:1;text-align:center;font-size:12px}svg{width:23px;display:block;margin:0 auto 3px}
+dialog{border:0;min-height:0;max-height:94dvh;max-width:100%;margin:auto auto 0;border-radius:22px 22px 0 0;padding-bottom:40px;background:#121216;color:white}
+dialog::backdrop{background:#000a}body:has(dialog[open]){overflow:hidden}dialog header{position:sticky;top:0;background:#121216;height:54px;z-index:2}
+.sides>div{text-align:center;flex:1}.sides img{width:50px;height:50px;display:block;margin:auto}.sides b{font-size:26px;white-space:nowrap}
+p{line-height:1.75;color:#e3e5e9}.note{background:#1b2634;padding:12px 14px;border-radius:14px;margin:12px 0}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}td,th{padding:10px 7px;text-align:right;border-bottom:1px solid #ffffff14}td:first-child,th:first-child{position:sticky;left:0;background:#121216;text-align:left;max-width:142px;text-overflow:ellipsis;overflow:hidden}
+th{color:#999fa7}footer{margin-top:18px}summary{cursor:pointer}input{width:100%;border:0;background:#16161a;padding:12px;border-radius:10px;font:inherit}
+@media(max-width:355px){.filters{gap:9px}.entry>button:first-child{gap:5px}.avatar{width:34px;height:34px}}
+:root{--blue:#58baff;--line:#ffffff14}
+body{background:#202126}
+main{padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+button{min-height:44px}
+header{height:72px}
+h1{font-size:28px;letter-spacing:-1px;margin:0}
+h2{margin:18px 0 10px;font-size:17px}
+.row>button,.link{color:var(--blue)}
+small{color:#adb3bf;display:block}
+.panel{background:#16161a;border-radius:18px;margin:10px 0;overflow:hidden}
+.panel.focus{background:linear-gradient(125deg,#172b40,#161a22 58%,#16161a)}
+.matchup{display:grid;width:100%;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 12px;gap:6px}
+.matchup span{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}
+.matchup span:last-child{justify-content:end}
+.matchup b{text-align:center;font-size:23px;letter-spacing:-.6px}
+.matchup small{font:500 11px/1.4 -apple-system,sans-serif;letter-spacing:0}
+.matchup .logo{width:32px;height:32px}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,9%) 16%;width:100%;align-items:center;text-align:right;gap:4px;padding:12px;font-size:16px;border-top:1px solid var(--line)}
+.stats span:first-child{text-align:left;min-width:0;overflow-wrap:anywhere;font-size:15px;font-weight:600}
+.stats small{font-weight:400;margin-top:3px}
+.stats.labels{font-size:11px;color:#a6adba;padding:7px 12px 0;border:0}
+.labels+.stats{border:0}
+.stats b{color:var(--blue)}
+.seg{display:flex;background:#1c1c20;padding:3px;border-radius:13px;margin:10px 0}
+.seg button{flex:1;text-align:center;color:#aaaeb8;min-height:40px;font-weight:600}
+.seg .on{background:#37373e;color:white;border-radius:10px}
+.star{width:44px}
+.entry{padding:4px 0}
+.entry .logo{width:30px;height:30px}
+.entry .info b{white-space:normal}
+.center{text-align:center;display:block;width:100%;padding:12px;color:var(--blue)}
+.empty{padding:40px 18px;text-align:center}
+select{max-width:100%;min-height:44px}
+input{font-size:16px;color:white}
+nav{backdrop-filter:blur(20px);background:#101014e8}
+footer{text-align:center}
+@media(max-width:375px){.matchup .logo{width:23px;height:23px}.matchup span{font-size:13px}.matchup b{font-size:19px}.matchup{padding:14px 7px}.stats{font-size:14px}}
+</style>
+<main><header></header><section></section><footer>2026–27 · ESPN 完赛快照 · 北京时间</footer><nav></nav></main>
+<script src="season.js"></script>
+<script>
+const [teams,names,games,fields,rows]=sample
+const players=rows.map(r=>Object.fromEntries(fields.map((k,i)=>[k,r[i]])))
+const cn={MIL:'雄鹿',MEM:'灰熊',CHA:'黄蜂',WSH:'奇才',ORL:'魔术',PHI:'76人',GS:'勇士',CLE:'骑士',NY:'尼克斯',MIA:'热火',MIN:'森林狼',PHX:'太阳',DEN:'掘金',UTAH:'爵士',ATL:'老鹰',POR:'开拓者',SA:'马刺',NO:'鹈鹕',LAL:'湖人',SAC:'国王',DET:'活塞',BOS:'凯尔特人',DAL:'独行侠',CHI:'公牛',IND:'步行者',OKC:'雷霆',LAC:'快船',TOR:'猛龙',BKN:'篮网',HOU:'火箭'}
+const $=s=>document.querySelector(s),team=id=>cn[teams[id]]
+const logoPath=id=>'../assets/images/teams/'+(teams[id]==='WSH'?'was':teams[id].toLowerCase())+'.png'
+const logo=id=>`<img class="logo" alt="" src="${logoPath(id)}">`
+const localDay=d=>new Date(Date.parse(d)+86400000).toISOString().slice(0,10)
+ const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z','M3 20V12H7V20ZM10 20V4H14V20ZM17 20V9H21V20Z','M8 7A4 4 0 1 0 16 7A4 4 0 1 0 8 7M4 21Q4 14 12 14Q20 14 20 21Z']
+function table(cols,data){
+ return '<div class="scroll"><table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+function box(id,t,btn){
+ if(btn){$('.filters .on').className='';btn.className='on'}
+ const rows=players.filter(x=>x.game_id===id&&x.team_id===t).sort((a,b)=>b.gis-a.gis)
+ $('#box').innerHTML=table(['球员','GIS','分','板','助','断','帽','投篮','三分','罚球','失误','分钟','±'],rows.map(x=>[names[x.player_id],x.gis,x.pts,x.reb,x.ast,x.stl,x.blk,x.fgm+'/'+x.fga,x.tpm+'/'+x.tpa,x.ftm+'/'+x.fta,x.tov,x.minutes,x.plus_minus]))
+}
+const all=Object.values(games).sort((a,b)=>b.day.localeCompare(a.day))
+const days=[...new Set(all.map(g=>g.day))]
+const tabs=['主页','球队','数据榜','我的'],keys=['gis','pts','reb','ast']
+const seed=['3936299','5175737','3908809','t9','t22']
+let fav=new Set(seed),day=days[0],page=3,m=0,season=0,east=0,q='',more=false,stars=false
+try{fav=new Set(JSON.parse(localStorage.swishReplay||JSON.stringify(seed)))}catch{}
+const records=Object.fromEntries(Object.keys(names).map(id=>[id,players.filter(p=>p.player_id===id).sort((a,b)=>games[b.game_id].day.localeCompare(games[a.game_id].day))]))
+const short=d=>localDay(d).slice(5).replace('-','/')
+const sides=g=>[g.away_id,g.home_id]
+const opp=p=>team(sides(games[p.game_id]).find(t=>t!==p.team_id))
+const btn=(s,a,c='link')=>`<button class="${c}" onclick="${a}">${s}</button>`
+const seg=(items,i,v)=>`<div class="seg">${items.map((s,j)=>btn(s,`${v}=${j};render()`,i===j?'on':'')).join('')}</div>`
+const panel=(s,c='')=>`<div class="panel ${c}">${s}</div>`
+const title=(s,right='')=>`<div class="row"><h2>${s}</h2>${right}</div>`
+const link=(s,a)=>btn(s,a,'center')
+const star=id=>`<button class="star ${fav.has(id)?'on':''}" aria-label="关注${names[id]||team(id.slice(1))}" aria-pressed="${fav.has(id)}" onclick="toggle('${id}')">${fav.has(id)?'★':'☆'}</button>`
+function save(){
+ try{localStorage.swishReplay=JSON.stringify([...fav])}catch{}
+ render()
+}
+function toggle(id){
+ if(fav.has(id))fav.delete(id)
+ else fav.add(id)
+ save()
+}
+const labelsRow='<div class="stats labels"><span></span><span>分</span><span>板</span><span>助</span><span>GIS</span></div>'
+function stat(p,gameLink=false){
+ const name=gameLink?`${short(games[p.game_id].day)} · 对${opp(p)}`:`${names[p.player_id]}<small>${team(p.team_id)}</small>`
+ return btn(`<span>${name}</span><span>${p.pts}</span><span>${p.reb}</span><span>${p.ast}</span><b>${p.gis}</b>`,gameLink?`openView('game','${p.game_id}')`:`openView('player','${p.player_id}')`,'stats')
+}
+function match(g){
+ const [a,h]=sides(g)
+ return btn(`<span>${logo(a)}${team(a)}</span><b>${g.away_score} – ${g.home_score}<small>${short(g.day)} · 完场</small></b><span>${team(h)}${logo(h)}</span>`,`openView('game','${g.game_id}')`,'matchup')
+}
+function entry(id,sub,value='',rank='',show=true){
+ const t=id.startsWith('t'),tid=t?id.slice(1):records[id][0].team_id
+ const content=`${rank?`<span class="rank">${rank}</span>`:''}${logo(tid)}<div class="info"><b>${t?team(tid):names[id]}</b><small>${sub}</small></div><b class="gis">${value}</b>`
+ return `<div class="entry">${btn(content,`openView('${t?'team':'player'}','${t?tid:id}')`,'')}${show?star(id):''}</div>`
+}
+let slate,today
+const followed=g=>sides(g).some(t=>fav.has('t'+t))||today.some(p=>p.game_id===g.game_id&&fav.has(p.player_id))
+function mine(){
+ if(!fav.size)return panel(`<div class="empty"><h2>今天想看谁？</h2><p>关注球员或球队，来这里看比分和个人表现。</p>${link('去数据榜选球员','go(2)')}${link('去选球队','go(1)')}</div>`,'focus')
+ const list=slate.filter(followed)
+ let s=title(`关注的比赛 · ${list.length}`,btn('＋ 找球员','go(2)'))
+ s+=list.map((g,i)=>{
+  const ps=today.filter(p=>p.game_id===g.game_id&&fav.has(p.player_id))
+  return panel(match(g)+(ps.length?labelsRow+ps.map(p=>stat(p)).join(''):''),i?'':'focus')
+ }).join('')
+ const idle=[...fav].filter(id=>id.startsWith('t')?!list.some(g=>sides(g).includes(id.slice(1))):!today.some(p=>p.player_id===id))
+ if(idle.length)s+=title('其他关注')+idle.map(id=>{
+  const t=id.startsWith('t')?id.slice(1):records[id][0].team_id
+  const last=all.find(g=>g.day<day&&sides(g).includes(t))
+  return entry(id,slate.some(g=>sides(g).includes(t))?'数据待更新':'当日无比赛','','',false)+(last?link(`最近比赛 · ${short(last.day)} ${team(last.away_id)} ${last.away_score}–${last.home_score} ${team(last.home_id)}`,`openView('game','${last.game_id}')`):'')
+ }).join('')
+ return s+link('管理关注',`openView('manage')`)
+}
+function home(){
+ const list=slate.sort((a,b)=>followed(b)-followed(a)),p=today[0]
+ return title(`比赛 · ${list.length}`,'<small>客队在前</small>')+panel(list.slice(0,more?list.length:3).map(match).join('')+(list.length>3?link(more?'收起':`全部 ${list.length} 场 ↓`,'more=!more;render()'):''))+
+ title('当日之星',btn('完整榜单 ›','go(2)'))+panel(`<div style="padding:14px">${names[p.player_id]} 投篮 ${p.fga} 中 ${p.fgm}，得到 ${p.pts} 分。</div>`,'focus')+
+ today.slice(0,stars?10:5).map((x,i)=>entry(x.player_id,`${x.pts} 分 · ${x.reb} 板 · ${x.ast} 助`,x.gis,i+1)).join('')+`<div class="row">${btn(stars?'收起':'展开前十','stars=!stars;render()')}${btn('球员对比 ›',`openView('compare')`)}</div>`
+}
+
+function results(){
+ const k=keys[m],query=q.trim().toLowerCase()
+ const matches=p=>(names[p.player_id]+team(p.team_id)+teams[p.team_id]).toLowerCase().includes(query)
+ const data=!season?today.slice():!m?players.slice():Object.values(records).map(a=>({...a[0],[k]:(a.reduce((s,p)=>s+p[k],0)/a.length).toFixed(1)}))
+ data.sort((a,b)=>b[k]-a[k])
+ let rank=0,n=0
+ const rows=[]
+ const seen=new Set()
+ for(const [i,p] of data.entries()){
+  if(!i||+p[k]!==+data[i-1][k])rank=i+1
+  if(!matches(p))continue
+  seen.add(p.player_id)
+  if(n++<limit)rows.push(entry(p.player_id,team(p.team_id)+(season&&m?` · ${records[p.player_id].length} 场`:` · ${short(games[p.game_id].day)} 对${opp(p)}`),p[k],rank))
+ }
+ if(n>limit)rows.push(link('查看更多','limit+=50;results()'))
+ if(query&&!season){
+  const rest=Object.values(records).map(a=>a[0]).filter(p=>!seen.has(p.player_id)&&matches(p))
+  if(rest.length)rows.push(title('当日无记录'),...rest.map(p=>entry(p.player_id,team(p.team_id))))
+ }
+ $('#results').innerHTML=rows.join('')||'<p>没有匹配结果，试试英文姓氏或中文队名。</p>'
+}
+function standings(){
+ const ids=Object.keys(teams).filter(t=>Number('ATL BOS BKN CHA CHI CLE DET IND MIA MIL NY ORL PHI TOR WSH'.split(' ').includes(teams[t]))===east)
+ return seg(['西部','东部'],east,'east')+'<small>快照胜率排名 · 胜 / 负</small>'+ids.map(t=>{
+  const a=all.filter(g=>sides(g).includes(t))
+  const w=a.filter(g=>(g.home_id===t)===(g.home_score>g.away_score)).length
+  return {t,w,l:a.length-w,r:w/a.length}
+ }).sort((a,b)=>b.r-a.r).map(({t,w,l,r},i)=>entry('t'+t,`${w} 胜 ${l} 负`,(100*r).toFixed(1)+'%',i+1)).join('')
+}
+const guide='<details><summary style="padding:14px 0">GIS 怎么看？</summary><p>综合得分、效率、篮板、助攻和防守，扣除失误等影响。获胜加 2 分。按单场排名，同一人可多次入榜。</p></details>'
+function board(){
+ return seg(['当日','赛季'],season,'season')+'<input type="search" placeholder="搜索英文球员名、球队或缩写" oninput="q=this.value;limit=50;results()">'+seg(['GIS','得分','篮板','助攻'],m,'m')+`<small>${season&&m?'场均 · 样本不限场次':'单场排名'} · ${season?'截至 12/13':short(day)}</small>`+(!m?guide:'')+'<div id="results"></div>'
+}
+function game(id){
+ const g=games[id],ids=sides(g)
+ const h=g.highlights.find(x=>x.kind==='run')
+ const lead=g.highlights.find(x=>x.kind==='lead')
+ const story=g.event_quality==='verified'&&lead?`${lead.quarter>4?'加时'+(lead.quarter-4):'第'+lead.quarter+'节'} ${lead.clock}，${team(ids[lead.side])}取得领先，比分 ${lead.after.join('–')}。`:h&&['verified','reconstructed'].includes(g.event_quality)?`${team(ids[h.to.side])}连得 ${h.length} 分，比分从 ${h.from.before.join('–')} 变为 ${h.to.after.join('–')}。`:''
+ return match(g).replace(/onclick="[^"]*"/,'disabled')+(story?panel(`<div style="padding:16px"><small>比赛转折 · 客队在前</small><p>${story}</p></div>`,'focus'):'')+
+ table(['球队',...g.periods.map((_,i)=>i<4?'Q'+(i+1):'OT'+(i-3))],ids.map((t,i)=>[team(t),...g.periods.map(r=>r[i])]))+
+ title('球员数据','<small>横滑看更多 →</small>')+`<div class="filters">${ids.map((t,i)=>btn(team(t),`box('${id}','${t}',this)`,i?'':'on')).join('')}</div><div id="box"></div>`
+}
+function player(id){
+ const a=records[id],p=a.find(x=>games[x.game_id].day===day)
+ return title(names[id],star(id))+btn(team(a[0].team_id)+' ›',`openView('team','${a[0].team_id}')`)+
+ (p?panel(match(games[p.game_id])+labelsRow+stat(p,true),'focus'):`<p>${short(day)} 无出场记录</p>`)+title('近期比赛')+panel(labelsRow+a.filter(x=>games[x.game_id].day<=day).slice(0,5).map(x=>stat(x,true)).join(''))+title('赛季快照 · '+a.length+' 场')+['pts','reb','ast'].map((k,i)=>(a.reduce((s,x)=>s+x[k],0)/a.length).toFixed(1)+[' 分',' 篮板',' 助攻'][i]).join('　')
+}
+function club(t){
+ const a=all.filter(g=>sides(g).includes(t)),next=a.filter(g=>g.day>day).pop()
+ return title(team(t),star('t'+t))+(next?title('下一场 · 回看')+panel(match(next),'focus'):'')+title('赛程')+`<details><summary>全部 ${a.length} 场</summary>${a.map(match).join('')}</details>`+panel(a.filter(g=>g.day<=day).slice(0,3).map(match).join(''))+title('球员')+Object.values(records).filter(a=>a[0].team_id===t).map(a=>entry(a[0].player_id,teams[t])).join('')
+}
+
+let limit=50,pair=[0,1],demo=0,stack=[]
+function compare(){
+ return pair.map((v,i)=>`<select onchange="pair[${i}]=+this.value;render()">${today.map((p,j)=>`<option value="${j}" ${j===v?'selected':''}>${names[p.player_id]}</option>`).join('')}</select>`).join(' ')+table(['指标','第一位','第二位'],keys.map((k,i)=>[['GIS','得分','篮板','助攻'][i],...pair.map(j=>today[j][k])]))
+}
+function settings(){
+ return link('管理关注',`openView('manage')`)+guide+'<p>关注仅保存在本机。数据来自 ESPN 赛后快照。原型不发送提醒。</p>'+title('原型体验')+link('切换至空名单',`fav=new Set();go(3);save()`)+link('恢复示例关注',`fav=new Set(seed);day=days[0];go(3);save()`)+title('比赛状态 · 模拟')+seg(['赛前','直播','未出场','缺数据'],demo,'demo')+panel(`<div style="padding:20px;text-align:center"><b>勇士　${['09:00','72 – 68','116 – 106','116 – 106'][demo]}　骑士</b><p>Donovan Mitchell</p>${['尚未开赛','🔴 第三节 06:24 · 21 分 3 板 4 助','完场 · 未出场','完场 · 数据待更新'][demo]}</div>`,'focus')
+}
+const views={game,player,team:club,compare,settings,manage:()=>[...fav].map(id=>entry(id,'已关注')).join('')+link('添加球员','go(2)')+link('添加球队','go(1)')}
+function go(i){
+ stack=[];page=i;q='';limit=50;season=m=0;render();scrollTo(0,0)
+}
+function openView(v,id){
+ stack.push({v,id,y:scrollY});render();scrollTo(0,0)
+}
+function back(){
+ const {y}=stack.pop();render();scrollTo(0,y)
+}
+function render(){
+ slate=all.filter(g=>g.day===day)
+ today=players.filter(p=>games[p.game_id].day===day).sort((a,b)=>b.gis-a.gis)
+ const {v,id}=stack.at(-1)||{}
+ const date=`<select aria-label="比赛日" onchange="day=this.value;more=stars=false;render()">${days.map(d=>`<option value="${d}" ${day===d?'selected':''}>${short(d)} · ${all.filter(g=>g.day===d).length} 场</option>`).join('')}</select>`
+ $('header').innerHTML=v?btn('‹ 返回','back()')+`<b>${({game:'比赛详情',team:'球队',player:'球员',manage:'管理关注',compare:'球员对比',settings:'设置'})[v]}</b><span></span>`:`<h1>${page?tabs[page]:'<strong>Swish<i>.</i></strong>'}</h1>${page===1||page===2&&season?'<small>2026–27</small>':date}${page===3?btn('设置',`openView('settings')`):''}`
+ $('section').innerHTML=v?views[v](id):[home,standings,board,mine][page]()
+ $('nav').hidden=!!v
+ $('nav').style.display=v?'none':'flex'
+ $('nav').innerHTML=tabs.map((s,i)=>btn(`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="${paths[i]}"/></svg>${s}`,`go(${i})`,page===i?'on':'')).join('')
+ if(v==='game')box(id,games[id].away_id)
+ if(!v&&page===2){$('input').value=q;results()}
+}
+render()
+
+</script></html>
