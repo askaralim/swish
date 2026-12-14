@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -499,7 +500,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             <Text style={styles.perfName} numberOfLines={1}>{awayPerf.shortName}</Text>
             <Text style={styles.perfStat}>{awayPerf.stats[statKey]}</Text>
           </View>
-          <Image source={{ uri: awayPerf.headshot }} style={styles.perfHeadshot} />
+          <PlayerPortrait id={awayPerf.athleteId} uri={awayPerf.headshot} style={styles.perfHeadshot} />
         </TouchableOpacity>
         
         <Text style={styles.perfLabel}>{label}</Text>
@@ -508,7 +509,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           style={styles.perfPlayerSide}
           onPress={() => homePerf.athleteId && navigateToPlayer(homePerf.athleteId)}
         >
-          <Image source={{ uri: homePerf.headshot }} style={[styles.perfHeadshot, { marginLeft: 0, marginRight: 8 }]} />
+          <PlayerPortrait id={homePerf.athleteId} uri={homePerf.headshot} style={[styles.perfHeadshot, { marginLeft: 0, marginRight: 8 }]} />
           <View style={[styles.perfPlayerInfo, { alignItems: 'flex-start' }]}>
             <Text style={styles.perfName} numberOfLines={1}>{homePerf.shortName}</Text>
             <Text style={styles.perfStat}>{homePerf.stats[statKey]}</Text>
@@ -681,10 +682,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                 style={[styles.injuryRow, pIdx < teamInjuries.length - 1 && styles.seriesDivider]}
                 onPress={() => navigateToPlayer(p.playerId)}
               >
-                <Image 
-                  source={{ uri: p.headshot }} 
-                  style={styles.injuryHeadshot} 
-                />
+                <PlayerPortrait id={p.playerId} uri={p.headshot} style={styles.injuryHeadshot} />
                 <View style={styles.injuryInfo}>
                   <View style={styles.injuryNameRow}>
                     <Text style={styles.injuryPlayerName}>{p.name}</Text>
@@ -834,7 +832,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
               onPress={() => game.boxscore?.gameMVP?.athleteId && navigateToPlayer(game.boxscore.gameMVP.athleteId)}
             >
 
-              <Image source={{ uri: game.boxscore.gameMVP.headshot }} style={styles.mvpHeadshot} />
+              <PlayerPortrait id={game.boxscore.gameMVP.athleteId} uri={game.boxscore.gameMVP.headshot} style={styles.mvpHeadshot} />
 
               <View style={styles.mvpInfo}>
                 {game.boxscore.gameMVP.gis != null && (
@@ -992,7 +990,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             style={styles.playerPinnedColumn}
             onPress={() => navigateToPlayer(player.id)}
           >
-            <Image source={{ uri: player.headshot }} style={styles.playerAvatar} />
+            <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerAvatar} />
             <View style={styles.playerNameContainer}>
               <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
               <Text style={styles.playerPosition}>{player.position}</Text>
@@ -1056,7 +1054,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           style={styles.playerPinnedColumn}
           onPress={() => navigateToPlayer(player.athleteId)}
         >
-          <Image source={{ uri: player.headshot }} style={styles.playerAvatar} />
+          <PlayerPortrait id={player.athleteId} uri={player.headshot} style={styles.playerAvatar} />
           <View style={styles.playerNameContainer}>
             <Text style={styles.playerName} numberOfLines={1}>{player.shortName}</Text>
             <Text style={styles.playerPosition}>{player.position}</Text>

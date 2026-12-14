@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -403,7 +404,7 @@ interface PlayerCardContentProps {
 
 const PlayerCardContent: React.FC<PlayerCardContentProps> = ({ player }) => (
   <View style={styles.playerCardContent}>
-    <Image source={{ uri: player.headshot }} style={styles.playerHeadshot} />
+    <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerHeadshot} />
 
     <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
     <Text style={styles.playerInfo}>{player.position} | {player.jersey}</Text>

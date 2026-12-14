@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -267,10 +268,7 @@ export default function TeamDetailScreen() {
             onPress={() => router.push(`/player/${player.id}`)}
           >
             <View style={styles.playerPinnedColumn}>
-              <Image 
-                source={{ uri: player.headshot }}
-                style={styles.playerAvatar} 
-              />
+              <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerAvatar} />
               <View style={styles.playerNameContainer}>
                 <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
                 <Text style={styles.playerPosition}>{player.position}</Text>
@@ -414,7 +412,7 @@ export default function TeamDetailScreen() {
                 </View>
                 <View style={styles.leaderCardMini}>
                   <View style={styles.leaderRowMini}>
-                    <Image source={{ uri: leader.data.headshot }} style={styles.leaderAvatarMini} />
+                    <PlayerPortrait id={leader.data.id} uri={leader.data.headshot} style={styles.leaderAvatarMini} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.leaderNameMini}>{leader.data.name}</Text>
                       <Text style={styles.leaderValueMini}>{leader.data.mainStat}</Text>

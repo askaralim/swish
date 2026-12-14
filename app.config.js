@@ -38,9 +38,9 @@ export default {
         'expo-media-library',
         {
           savePhotosPermission:
-            'Swish saves your player performance card image to your photo library.',
+            'Swish Insight saves your player performance card image to your photo library.',
           photosPermission:
-            'Allow Swish to save performance card images to your photos.',
+            'Allow Swish Insight to save performance card images to your photos.',
         },
       ],
       [

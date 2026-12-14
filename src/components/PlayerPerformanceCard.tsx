@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import React from 'react';
 import { View, Text, StyleSheet, Image, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -66,6 +67,7 @@ export type PlayerPerformanceCardStats = {
 };
 
 export type PlayerPerformanceCardData = {
+  athleteId: string;
   name: string;
   headshot: string;
   position: string;
@@ -114,9 +116,9 @@ export function PlayerPerformanceCard({
 
       <View style={styles.cardHeader}>
         <View style={styles.playerIdentity}>
-          <Image source={{ uri: player.headshot }} style={styles.headshot} />
+          <PlayerPortrait id={player.athleteId} uri={player.headshot} style={styles.headshot} />
           <View style={styles.nameRow}>
-            <Text style={styles.playerName}>{player.name}</Text>
+            <Text style={styles.playerName} adjustsFontSizeToFit numberOfLines={2}>{player.name}</Text>
             <Text style={styles.playerMeta}>
               {player.teamNameZhCN} · {player.position}
             </Text>
@@ -208,7 +210,7 @@ export function PlayerPerformanceCard({
 
       <View style={styles.branding}>
         <View style={styles.brandingCopy}>
-          <Text style={styles.brandText}>唰数据App，一键生成你的球员报告</Text>
+          <Text style={styles.brandText}>唰数据 · Swish Insight</Text>
           <Text style={styles.brandTag}>swishinsight.com</Text>
         </View>
         <View style={styles.qrWrap}>
@@ -312,6 +314,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   playerIdentity: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -323,6 +326,7 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   nameRow: {
+    flex: 1,
     justifyContent: 'center',
   },
   playerName: {

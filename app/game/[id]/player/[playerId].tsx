@@ -71,6 +71,7 @@ export default function PlayerGamePerformanceScreen() {
   const cardData: PlayerPerformanceCardData | null = useMemo(() => {
     if (!playerStats) return null;
     return {
+      athleteId: playerStats.athleteId,
       name: playerStats.name,
       headshot: playerStats.headshot,
       position: playerStats.position,
@@ -97,7 +98,7 @@ export default function PlayerGamePerformanceScreen() {
 
   const gameStatusLabel = useMemo(() => {
     if (!game) return '';
-    if (game.gameStatus === 3) return '已结束';
+    if (game.gameStatus === 3) return [game.gameEtFormatted?.date, game.homeTeam?.periods?.length > 4 ? '加时完场' : '已结束'].filter(Boolean).join(' · ');
     if (game.gameStatus === 2) return '直播中';
     return game.gameStatusText?.toUpperCase() ?? '';
   }, [game]);

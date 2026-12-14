@@ -1,7 +1,7 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import playerNames from '../../src/constants/playerNames.json';
 import { DayPicker, Star, useMatchDay } from '../../src/components/MatchDay';
 import { FavoriteButton } from '../../src/components/Favorite';
-import { getTeamImage } from '../../src/utils/teamImages';
 import { useState, useMemo, useCallback } from 'react';
 import { 
   View, FlatList, TextInput, ActivityIndicator,
@@ -75,7 +75,7 @@ function DailyBoard() {
     const opponent = game?.homeTeam.abbreviation === p.teamAbbreviation ? game.awayTeam : game?.homeTeam;
     const score = value(p, metric);
     return {
-      id: String(p.id), name: p.name, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
+      id: String(p.id), name: p.name, headshot: p.headshot, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
       sub: opponent ? `对${opponent.nameZhCN || opponent.abbreviation} · ${game?.gameStatus === 2 ? '进行中' : '完场'}` : '',
       score: metric === 'gis' ? score.toFixed(1) : String(score),
       rank: ranks.get(score) ?? 0,
@@ -87,7 +87,7 @@ function DailyBoard() {
     const seen = new Set(ranked.map(p => p.id));
     for (const [id, name] of Object.entries(playerNames)) {
       if (!seen.has(id) && name.toLowerCase().includes(term)) {
-        extras.push({ id, name, team: '', abbr: '', sub: '球员资料', score: '', rank: 0 });
+        extras.push({ id, name, headshot: undefined, team: '', abbr: '', sub: '球员资料', score: '', rank: 0 });
       }
     }
   }
@@ -113,7 +113,7 @@ function DailyBoard() {
       renderItem={({ item: p }) => <View style={styles.dailyRow}>
         <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(`/player/${p.id}`)}>
           {!!p.rank && <Text style={styles.dailyRank}>{p.rank}</Text>}
-          {!!p.abbr && <Image style={{ width: 30, height: 30 }} source={getTeamImage(p.abbr)} />}
+          <PlayerPortrait id={p.id} uri={p.headshot} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated }} />
           <View style={{ flex: 1 }}>
             <Text style={styles.dailyName}>{p.name}</Text>
             <Text style={styles.dailyMeta}>{[p.team, p.sub].filter(Boolean).join(' · ')}</Text>
@@ -209,10 +209,7 @@ function SeasonBoard() {
         </View>
 
         <View style={styles.cardAvatarContainer}>
-          <Image 
-            source={{ uri: player.headshot || `https://a.espncdn.com/i/headshots/nba/600/${player.id}.png` }} 
-            style={styles.playerAvatar} 
-          />
+          <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerAvatar} />
         </View>
 
         <View style={styles.cardInfo}>

@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import { useRouter } from 'expo-router';
 import { Favorite, FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -31,7 +32,7 @@ import { gameTime, Game, Star, useMatchDay } from '../../src/components/MatchDay
 import { fetchGameDetail, fetchPlayerDetails, fetchTeamRecentGames } from '../../src/services/api';
 import { ErrorState } from '../../src/components/ErrorState';
 
-type BoxPlayer = { athleteId: string; stats?: Star['stats']; gis?: number; didNotPlay?: boolean };
+type BoxPlayer = { athleteId: string; headshot?: string; stats?: Star['stats']; gis?: number; didNotPlay?: boolean };
 type BoxTeam = { starters: BoxPlayer[]; bench: BoxPlayer[]; didNotPlay: BoxPlayer[] };
 
 function FollowedGame({ game, players, performers }: { game: Game; players: Favorite[]; performers: Star[] }) {
@@ -82,6 +83,7 @@ function FollowedGame({ game, players, performers }: { game: Game; players: Favo
           ? game.gameStatus === 3 ? '未出场' : '暂未登场' : !row?.stats ? '数据待更新' : null;
         const team = game.homeTeam.abbreviation === p.teamAbbreviation ? game.homeTeam : game.awayTeam;
         return <TouchableOpacity key={p.id} style={styles.line} onPress={() => router.push(`/player/${p.id}`)}>
+          <PlayerPortrait id={p.id} uri={row?.headshot} style={styles.portrait} />
           <View style={{ flex: 1, paddingVertical: 8 }}>
             <Text style={styles.label}>{p.name}</Text>
             <Text style={styles.caption}>{team.nameZhCN || team.abbreviation}</Text>
@@ -211,7 +213,8 @@ export default function AboutScreen() {
           {teams.map(team => <TeamForm key={team.id} team={team} />)}
           {schedule.data && idle.length > 0 && <View style={styles.card}>
             {idle.map(f => <TouchableOpacity key={f.id} style={styles.row} onPress={() => router.push(`/player/${f.id}`)}>
-              <Text style={styles.label}>{f.name}</Text>
+              <PlayerPortrait id={f.id} style={styles.portrait} />
+              <Text style={[styles.label, { flex: 1 }]}>{f.name}</Text>
               <Text style={styles.caption}>{f.teamAbbreviation ? '当日无比赛' : '球队待更新'} ›</Text>
             </TouchableOpacity>)}
           </View>}
@@ -260,7 +263,7 @@ function Settings({ close }: { close: () => void }) {
       if (value) {
         const token = await registerForPushNotifications();
         if (!token) {
-          Alert.alert('未开启通知', '请在系统设置中允许 Swish 发送通知。');
+          Alert.alert('未开启通知', '请在系统设置中允许唰数据发送通知。');
           return;
         }
         if (!await sendPushTokenToServer(token)) throw new Error('Registration failed');
@@ -302,9 +305,9 @@ function Settings({ close }: { close: () => void }) {
               {i > 0 && <View style={styles.divider} />}
               <View style={styles.row}>
                 <TouchableOpacity style={[styles.inline, { flex: 1 }]} onPress={() => { close(); router.push(`/${item.kind}/${item.id}`); }}>
-                  {item.kind === 'team' || item.teamAbbreviation ?
-                    <Image source={getTeamImage(item.kind === 'team' ? item.id : item.teamAbbreviation)} style={{ width: 38, height: 38 }} /> :
-                    <Ionicons name="person-circle-outline" color={COLORS.muted} size={38} />}
+                  {item.kind === 'team' ?
+                    <Image source={getTeamImage(item.id)} style={{ width: 38, height: 38 }} /> :
+                    <PlayerPortrait id={item.id} style={styles.portrait} />}
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={styles.label}>{item.name}</Text>
                     <Text style={styles.caption}>{item.kind === 'team' ? '球队' : '球员'}  ·  {item.kind === 'team' ? item.id : item.teamAbbreviation ?? '个人资料'}</Text>
@@ -332,7 +335,7 @@ function Settings({ close }: { close: () => void }) {
           {pushLoading || pushBusy ? <ActivityIndicator /> :
             <Switch value={pushEnabled} onValueChange={onTogglePush} trackColor={{ true: COLORS.accent }} />}
         </View>
-        <Text style={styles.sectionTitle}>了解 Swish</Text>
+        <Text style={styles.sectionTitle}>了解唰数据</Text>
         <View style={styles.card}>
           <TouchableOpacity style={styles.row} onPress={() => setGisOpen(!gisOpen)}>
             <Ionicons name="stats-chart-outline" size={21} color="#70BFFF" />
@@ -351,7 +354,7 @@ function Settings({ close }: { close: () => void }) {
           </TouchableOpacity>
         </View>
         <View style={styles.footerBlock}>
-          <Text style={styles.footerText}>Swish  {appVersion}{buildVersion ? ` (${buildVersion})` : ''}</Text>
+          <Text style={styles.footerText}>唰数据 · Swish Insight  {appVersion}{buildVersion ? ` (${buildVersion})` : ''}</Text>
           <Text style={styles.footerText}>非官方统计工具，与 ESPN 或 NBA 无官方关联。</Text>
           <Text style={styles.icpText}>沪ICP备2026014116号-1A</Text>
         </View>
@@ -361,6 +364,7 @@ function Settings({ close }: { close: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  portrait: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.cardElevated, marginRight: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
   title: { color: 'white', fontSize: 29, fontWeight: '800', letterSpacing: -0.6 },
   icon: { height: 44, width: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#20232A' },

@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -453,7 +454,7 @@ export default function PlayerDetailScreen() {
           leading={
             <View style={styles.identityRow}>
               <View style={styles.identityPhoto}>
-                {details.photo && <Image source={{ uri: details.photo }} style={styles.mainPhoto} />}
+                <PlayerPortrait id={playerId} uri={details.photo} style={styles.mainPhoto} />
               </View>
               <View style={styles.identityText}>
                 <View style={styles.teamRow}>

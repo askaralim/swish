@@ -1,3 +1,4 @@
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, Dimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -145,7 +146,7 @@ export const PlayerPickerModal: React.FC<PlayerPickerModalProps> = ({
                 style={styles.playerRow}
                 onPress={() => onSelectPlayer(String(player.id))}
               >
-                <Image source={{ uri: player.headshot }} style={styles.avatar} />
+                <PlayerPortrait id={player.id} uri={player.headshot} style={styles.avatar} />
                 <View style={styles.playerInfo}>
                   <Text style={styles.playerName}>{player.fullName}</Text>
                   <Text style={styles.playerTeam}>{player.teamAbbreviation} • {player.position}</Text>
