@@ -1,55 +1,12 @@
 import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import React from 'react';
-import { View, Text, StyleSheet, Image, Platform } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '@/src/constants/theme';
 import { getQrDownloadUrl } from '@/src/constants/appLinks';
 import { getTeamImage } from '@/src/utils/teamImages';
-import { getGisTier } from '@/src/utils/getGisTier';
 import QRCode from 'react-native-qrcode-svg';
-
-type TierVisual = {
-  icon: keyof typeof Ionicons.glyphMap;
-  gradient: readonly [string, string, string];
-  iconBubble: string;
-};
-
-function getTierVisual(gis: number): TierVisual {
-  if (gis >= 50) {
-    return {
-      icon: 'trophy',
-      gradient: ['#292524', '#a16207', '#eab308'] as const,
-      iconBubble: 'rgba(0,0,0,0.35)',
-    };
-  }
-  if (gis >= 40) {
-    return {
-      icon: 'flash',
-      gradient: ['#1e1b4b', '#6d28d9', '#a78bfa'] as const,
-      iconBubble: 'rgba(0,0,0,0.3)',
-    };
-  }
-  if (gis >= 30) {
-    return {
-      icon: 'trending-up',
-      gradient: ['#0c1222', '#1d4ed8', '#38bdf8'] as const,
-      iconBubble: 'rgba(0,0,0,0.28)',
-    };
-  }
-  if (gis >= 20) {
-    return {
-      icon: 'pulse',
-      gradient: ['#052e16', '#047857', '#34d399'] as const,
-      iconBubble: 'rgba(0,0,0,0.28)',
-    };
-  }
-  return {
-    icon: 'ellipse-outline',
-    gradient: ['#18181b', '#3f3f46', '#71717a'] as const,
-    iconBubble: 'rgba(0,0,0,0.35)',
-  };
-}
 
 export type PlayerPerformanceCardStats = {
   minutes: string;
@@ -62,6 +19,8 @@ export type PlayerPerformanceCardStats = {
   fieldGoals?: string;
   threePointers?: string;
   freeThrows?: string;
+  offensiveRebounds?: string | number;
+  defensiveRebounds?: string | number;
   turnovers?: string;
   fouls?: string;
 };
@@ -82,383 +41,113 @@ export type PlayerPerformanceCardProps = {
   cardWidth: number;
   player: PlayerPerformanceCardData;
   gameStatusLabel: string;
+  onPortraitReady?: (success: boolean) => void;
 };
 
-export function PlayerPerformanceCard({
-  cardWidth,
-  player,
-  gameStatusLabel,
-}: PlayerPerformanceCardProps) {
-  const tierVisual = player.gis != null ? getTierVisual(player.gis) : null;
-  const qrPayload = getQrDownloadUrl();
-
-  return (
-    <View style={[styles.card, { width: cardWidth }]}>
-      {player.gis != null && tierVisual != null && (
-        <LinearGradient
-          colors={[...tierVisual.gradient]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.tagGradientShell}
-        >
-          <View style={styles.tagShine} pointerEvents="none" />
-          <View style={styles.tagRow}>
-            <View style={[styles.tagIconBubble, { backgroundColor: tierVisual.iconBubble }]}>
-              <Ionicons name={tierVisual.icon} size={22} color="#FFFFFF" />
-            </View>
-            <View style={styles.tagTextBlock}>
-              <Text style={styles.tagEyebrow}>本场比赛 · GIS 定位</Text>
-              <Text style={styles.tagTitle}>{getGisTier(player.gis)}</Text>
-            </View>
-          </View>
-        </LinearGradient>
-      )}
-
-      <View style={styles.cardHeader}>
-        <View style={styles.playerIdentity}>
-          <PlayerPortrait id={player.athleteId} uri={player.headshot} style={styles.headshot} />
-          <View style={styles.nameRow}>
-            <Text style={styles.playerName} adjustsFontSizeToFit numberOfLines={2}>{player.name}</Text>
-            <Text style={styles.playerMeta}>
-              {player.teamNameZhCN} · {player.position}
-            </Text>
-          </View>
-        </View>
-        <Image source={getTeamImage(player.teamAbbreviation)} style={styles.teamLogo} />
-      </View>
-
-      <View style={styles.gameInfo}>
-        <Text style={styles.gameScore}>{player.gameScore}</Text>
-        <Text style={styles.gameStatus}>{gameStatusLabel}</Text>
-      </View>
-
-      {player.gis != null && (
-        <View style={styles.gisHighlight}>
-          <Text style={styles.gisLabel}>Swish 评分</Text>
-          <Text style={styles.gisValue}>{player.gis}</Text>
-        </View>
-      )}
-
-      <View style={styles.statsGrid}>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>时间</Text>
-          <Text style={styles.statValue}>{player.stats.minutes}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>得分</Text>
-          <Text style={styles.statValue}>{player.stats.points}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>篮板</Text>
-          <Text style={styles.statValue}>{player.stats.rebounds}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>助攻</Text>
-          <Text style={styles.statValue}>{player.stats.assists}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>抢断</Text>
-          <Text style={styles.statValue}>{player.stats.steals || '0'}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>盖帽</Text>
-          <Text style={styles.statValue}>{player.stats.blocks || '0'}</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statLabel}>+/-</Text>
-          <Text
-            style={[
-              styles.statValue,
-              parseFloat(String(player.stats.plusMinus)) > 0
-                ? { color: COLORS.win }
-                : parseFloat(String(player.stats.plusMinus)) < 0
-                  ? { color: COLORS.loss }
-                  : null,
-            ]}
-          >
-            {parseFloat(String(player.stats.plusMinus)) > 0
-              ? `${player.stats.plusMinus}`
-              : player.stats.plusMinus}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.divider} />
-
-      <View style={styles.shootingRow}>
-        <View style={styles.shootingItem}>
-          <Text style={styles.shootingLabel}>投篮</Text>
-          <Text style={styles.shootingValue}>{player.stats.fieldGoals || '-'}</Text>
-        </View>
-        <View style={styles.shootingItem}>
-          <Text style={styles.shootingLabel}>三分</Text>
-          <Text style={styles.shootingValue}>{player.stats.threePointers || '-'}</Text>
-        </View>
-        <View style={styles.shootingItem}>
-          <Text style={styles.shootingLabel}>罚球</Text>
-          <Text style={styles.shootingValue}>{player.stats.freeThrows || '-'}</Text>
-        </View>
-        <View style={styles.shootingItem}>
-          <Text style={styles.shootingLabel}>失误</Text>
-          <Text style={styles.shootingValue}>{player.stats.turnovers || '-'}</Text>
-        </View>
-        <View style={styles.shootingItem}>
-          <Text style={styles.shootingLabel}>犯规</Text>
-          <Text style={styles.shootingValue}>{player.stats.fouls || '-'}</Text>
-        </View>
-      </View>
-
-      <View style={styles.branding}>
-        <View style={styles.brandingCopy}>
-          <Text style={styles.brandText}>唰数据 · Swish Insight</Text>
-          <Text style={styles.brandTag}>swishinsight.com</Text>
-        </View>
-        <View style={styles.qrWrap}>
-          <QRCode
-            value={qrPayload}
-            size={56}
-            color="#0a0a0a"
-            backgroundColor="#FFFFFF"
-          />
-        </View>
-      </View>
+function Shooting({ title, line }: { title: string; line?: string }) {
+  const [made, attempts] = (line ?? '').split('-').map(Number);
+  const ratio = attempts > 0 && made >= 0 && made <= attempts ? made / attempts : null;
+  return <View style={s.shooting}>
+    <Text style={s.small}>{title}</Text>
+    <Text style={s.split}>{line?.replace('-', ' / ') ?? '—'}</Text>
+    <View style={s.track}>
+      {ratio != null && <View style={[s.fill, { width: `${100 * ratio}%` }]} />}
     </View>
-  );
+    <Text style={s.percent}>{ratio == null ? '—' : (ratio * 100).toFixed(1) + '%'}</Text>
+  </View>;
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#0A0A0C',
-    borderRadius: 0,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#1C1C1E',
-  },
-  tagGradientShell: {
-    alignSelf: 'stretch',
-    marginBottom: 18,
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  tagShine: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.2)',
-  },
-  tagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    gap: 12,
-  },
-  tagIconBubble: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  tagTextBlock: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tagEyebrow: {
-    color: 'rgba(255,255,255,0.72)',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
-  tagTitle: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '900',
-    letterSpacing: 0.3,
-    textShadowColor: 'rgba(0,0,0,0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  tagScorePill: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    paddingLeft: 8,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: 'rgba(255,255,255,0.25)',
-    paddingVertical: 2,
-  },
-  tagScorePillLabel: {
-    color: 'rgba(255,255,255,0.65)',
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  tagScorePillValue: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '900',
-    fontVariant: ['tabular-nums'],
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    marginTop: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 20,
-  },
-  playerIdentity: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headshot: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#1C1C1E',
-    marginRight: 16,
-  },
-  nameRow: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  playerName: {
-    color: COLORS.textMain,
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  playerMeta: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    marginTop: 2,
-    fontWeight: '500',
-  },
-  teamLogo: {
-    width: 32,
-    height: 32,
-  },
-  gameInfo: {
-    marginBottom: 24,
-  },
-  gameScore: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  gameStatus: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  gisHighlight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 10,
-    marginBottom: 24,
-    backgroundColor: `${COLORS.accent}25`,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderWidth: 1.5,
-    borderColor: `${COLORS.accent}50`,
-  },
-  gisLabel: {
-    color: COLORS.accent,
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  gisValue: {
-    color: COLORS.accent,
-    fontSize: 22,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  statItem: {
-    alignItems: 'center',
-  },
-  statLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  statValue: {
-    color: COLORS.textMain,
-    fontSize: 20,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#1C1C1E',
-    marginBottom: 24,
-  },
-  shootingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  shootingItem: {
-    flex: 1,
-  },
-  shootingLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  shootingValue: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  branding: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#2C2C2E',
-  },
-  brandingCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  brandText: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  brandTag: {
-    color: '#6A6A6C',
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  qrWrap: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-  },
+export function PlayerPerformanceCard({ cardWidth, player, gameStatusLabel, onPortraitReady }: PlayerPerformanceCardProps) {
+  const { stats, gis } = player;
+  const premium = gis != null && gis >= 50;
+  const signed = Number(stats.plusMinus);
+  const paint = signed > 0 ? COLORS.win : signed < 0 ? COLORS.loss : COLORS.textMain;
+  const hasBoards = stats.offensiveRebounds != null && stats.defensiveRebounds != null;
+  return <View style={[s.card, { width: cardWidth }]}>
+    <LinearGradient colors={premium ? ['#35291B', '#18181A'] : ['#14293D', '#16171B']}
+      start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={s.hero}>
+      <View style={s.head}>
+        <View style={s.identity}>
+          <View style={s.badge}>
+            <Image source={getTeamImage(player.teamAbbreviation)} style={s.logo} />
+            <Text style={s.team}>{[player.teamNameZhCN, player.position, stats.minutes && stats.minutes + ' 分钟'].filter(Boolean).join(' · ')}</Text>
+          </View>
+          <Text adjustsFontSizeToFit numberOfLines={2} style={s.name}>{player.name}</Text>
+        </View>
+        <PlayerPortrait id={player.athleteId} uri={player.headshot} style={s.photo} onReady={onPortraitReady} />
+      </View>
+      <View style={s.result}>
+        <View style={s.identity}>
+          <Text style={s.score}>{player.gameScore}</Text>
+          <Text style={s.small}>{gameStatusLabel}</Text>
+        </View>
+        {gis != null && <View style={s.rating}>
+          {premium && <Ionicons name="trophy" size={15} color="#FFD083" />}
+          <Text style={[s.index, premium && s.gold]}>GIS</Text>
+          <Text style={[s.ratingValue, premium && s.gold]}>{Number(gis).toFixed(1)}</Text>
+        </View>}
+      </View>
+    </LinearGradient>
+    <View style={s.body}>
+      <View style={s.primary}>
+        {[stats.points, stats.rebounds, stats.assists].map((value, i) =>
+          <View style={s.item} key={i}>
+            <Text style={s.number}>{value ?? '—'}</Text>
+            <Text style={s.small}>{['得分','篮板','助攻'][i]}</Text>
+          </View>)}
+      </View>
+      <View style={s.secondary}>
+        {[stats.steals, stats.blocks, stats.turnovers, stats.fouls, signed > 0 ? '+' + signed : stats.plusMinus].map((value,i) =>
+          <View style={s.item} key={i}>
+            <Text style={[s.value, i === 4 && { color: paint }]}>{value ?? '—'}</Text>
+            <Text style={s.small}>{['抢断','盖帽','失误','犯规','正负值'][i]}</Text>
+          </View>)}
+      </View>
+      <Shooting title="投篮" line={stats.fieldGoals} />
+      <Shooting title="三分" line={stats.threePointers} />
+      <Shooting title="罚球" line={stats.freeThrows} />
+      {hasBoards && <Text style={s.boards}>前场篮板  {stats.offensiveRebounds}　　 后场篮板  {stats.defensiveRebounds}</Text>}
+      <View style={s.footer}>
+        <View style={s.identity}>
+          <Text style={s.brand}>唰数据　Swish Insight</Text>
+          <Text style={s.small}>swishinsight.com</Text>
+        </View>
+        <View style={s.qr}><QRCode value={getQrDownloadUrl()} size={46} color={COLORS.bg} backgroundColor={COLORS.textMain} /></View>
+      </View>
+    </View>
+  </View>;
+}
+
+const s = StyleSheet.create({
+  card: { backgroundColor: COLORS.cardMuted, borderRadius: 18, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
+  hero: { paddingHorizontal: 18, paddingTop: 14 },
+  head: { flexDirection: 'row', alignItems: 'center' },
+  identity: { flex: 1, minWidth: 0, gap: 5 },
+  badge: { flexDirection:'row', alignItems: 'center', gap: 6 },
+  logo: { width: 24, height: 24 },
+  team: { flexShrink: 1, color: '#CFD3DA', fontWeight: '600', fontSize: 12 },
+  name: { fontSize: 22, lineHeight: 26, color: COLORS.textMain, letterSpacing: -0.7, fontWeight: '800' },
+  photo: { width: '39%', height: 96, marginRight: -10, resizeMode: 'cover' },
+  result: { paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF30', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  score: { color: COLORS.textMain, fontSize: 15, fontWeight: '700' },
+  small: { color: '#BBC0C9', fontWeight: '500', fontSize: 12 },
+  rating: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  index: { fontSize: 12, color: COLORS.accent, fontWeight: '800' },
+  ratingValue: { color: COLORS.accent, fontSize: 23, fontWeight: '800', letterSpacing: -0.7 },
+  gold: { color: '#FFD083' },
+  body: { paddingHorizontal: 18 },
+  primary: { flexDirection: 'row', paddingVertical: 16 },
+  item: { flex: 1, alignItems: 'center', gap: 4 },
+  secondary: { flexDirection: 'row', borderColor: COLORS.divider, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 15, marginBottom: 11 },
+  number: { fontSize: 36, fontWeight: '800', color: COLORS.textMain, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  value: { fontSize: 20, fontWeight: '700', color: COLORS.textMain },
+  shooting: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 32 },
+  split: { color: COLORS.textMain, fontSize: 15, fontWeight: '700', width: 65, fontVariant: ['tabular-nums'] },
+  track: { flex: 1, height: 4, backgroundColor: COLORS.divider, borderRadius: 2 },
+  fill: { backgroundColor: COLORS.accent, height: 4, borderRadius: 2 },
+  percent: { textAlign: 'right', width: 58, fontSize: 13, fontVariant: ['tabular-nums'], color: COLORS.textMain, fontWeight: '600' },
+  boards: { marginTop: 9, fontSize: 12, color: COLORS.muted, textAlign: 'center' },
+  footer: { marginTop: 16, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, flexDirection: 'row', alignItems: 'center' },
+  brand: { fontWeight: '800', color: COLORS.textMain, fontSize: 14 },
+  qr: { borderRadius: 6, backgroundColor: COLORS.textMain, padding: 5 },
 });

@@ -6,7 +6,6 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -39,8 +38,6 @@ export default function NewsDetailScreen() {
       router.replace('/news');
     }
   };
-  const { width } = useWindowDimensions();
-  const imageWidth = width - 32;
   const header = <DetailScreenHeader paddingTop={insets.top} onBack={goBackToNewsList}
     center={<Text style={styles.headerTitle}>新闻详情</Text>} />;
 
@@ -65,7 +62,7 @@ export default function NewsDetailScreen() {
     );
   }
 
-  if (error || !article) {
+  if (!article) {
     return (
       <View style={styles.container}>
         {header}
@@ -73,8 +70,6 @@ export default function NewsDetailScreen() {
       </View>
     );
   }
-
-  const avatarLetter = article.author?.charAt(0) || '?';
 
   return (
     <View style={styles.container}>
@@ -89,17 +84,9 @@ export default function NewsDetailScreen() {
         ) : null}
 
         <View style={styles.authorRow}>
-          {article.authorAvatar ? (
-            <Image source={{ uri: article.authorAvatar }} style={styles.avatar} />
-          ) : (
-            <View style={styles.avatarPlaceholder}>
-              <Text style={styles.avatarLetter}>{avatarLetter}</Text>
-            </View>
-          )}
-          <View style={styles.authorInfo}>
-            {article.author ? <Text style={styles.authorName}>{article.author}</Text> : null}
-            {article.publishedTime ? <Text style={styles.publishedTime}>{article.publishedTime}</Text> : null}
-          </View>
+          {!!article.authorAvatar && <Image source={{ uri: article.authorAvatar }} style={styles.avatar} />}
+          {!!article.publishedTime && <Text style={styles.publishedTime}>{article.publishedTime}</Text>}
+          {!!article.author && <Text style={styles.authorName}>{article.author}</Text>}
         </View>
 
         {article.images && article.images.length > 0 && (
@@ -108,7 +95,7 @@ export default function NewsDetailScreen() {
               <Image
                 key={idx}
                 source={{ uri: imageUrl }}
-                style={[styles.articleImage, { width: imageWidth }]}
+                style={styles.articleImage}
                 resizeMode="cover"
               />
             ))}
@@ -151,38 +138,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginRight: 10,
   },
-  avatarPlaceholder: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
-  avatarLetter: {
-    color: COLORS.textMain,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  authorInfo: {
-    flex: 1,
-  },
-  authorName: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  publishedTime: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
-  },
+  authorName: { flex: 1, color: COLORS.muted, fontSize: 13, fontWeight: '500' },
+  publishedTime: { color: COLORS.accent, fontSize: 13, marginRight: 10 },
   imagesContainer: {
     marginBottom: 20,
     gap: 12,
   },
   articleImage: {
+    width: '100%',
     height: 220,
     borderRadius: 12,
     backgroundColor: COLORS.cardSecondary,

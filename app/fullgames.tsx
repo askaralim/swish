@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   View, 
@@ -7,9 +7,7 @@ import {
   StyleSheet, 
   RefreshControl, 
   TouchableOpacity, 
-  ScrollView, 
-  Dimensions,
-  Platform
+  ScrollView,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,17 +19,6 @@ import { Skeleton } from '../src/components/Skeleton';
 import { ErrorState } from '../src/components/ErrorState';
 import { Ionicons } from '@expo/vector-icons';
 import { goBackOrReplace } from '../src/utils/navigation';
-
-const { width: windowWidth } = Dimensions.get('window');
-
-const formatFullChineseDate = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const daysOfWeek = ['日', '一', '二', '三', '四', '五', '六'];
-  const dayOfWeek = daysOfWeek[date.getDay()];
-  return `${year}年${month}月${day}日星期${dayOfWeek}`;
-};
 
 export default function FullGamesScreen() {
   const router = useRouter();
@@ -98,7 +85,6 @@ export default function FullGamesScreen() {
       const hasLiveGames = games.some((g: any) => g.gameStatus === 2);
       return hasLiveGames ? 0 : 5000;
     },
-    placeholderData: keepPreviousData,
   });
 
   const onManualRefresh = async () => {
@@ -116,37 +102,11 @@ export default function FullGamesScreen() {
       filtered = rawGames.filter(game => game[selectedFilter] === true);
     }
 
-    return [...filtered].sort((a, b) => {
-      const getPriority = (g: any) => {
-        if (g.isMarquee) return 100;
-        if (g.isOvertime) return 90;
-        if (g.isClosest) return 80;
-        
-        // Live games
-        if (g.gameStatus === 2) return 70;
-        
-        // Scheduled games
-        if (g.gameStatus === 1) return 60;
-        
-        // Postponed
-        if (g.gameStatus === 6) return 50;
-        
-        // Finished
-        if (g.gameStatus === 3) return 40;
-        
-        return 0;
-      };
-
-      const priorityA = getPriority(a);
-      const priorityB = getPriority(b);
-
-      if (priorityA !== priorityB) {
-        return priorityB - priorityA;
-      }
-
-      // If priorities are equal, sort by time if possible
-      return a.gameId.localeCompare(b.gameId);
-    });
+    // Keep upcoming games in tip-off order regardless of marquee flags.
+    const priority = (status: number) => status === 2 ? 0 : status === 1 ? 1 : status === 3 ? 2 : 3;
+    return [...filtered].sort((a, b) =>
+      priority(a.gameStatus) - priority(b.gameStatus) ||
+      (a.gameEtFormatted?.time || '99:99').localeCompare(b.gameEtFormatted?.time || '99:99'));
   }, [data, selectedFilter]);
 
   const formatDateLabel = (date: Date, index: number): string => {
@@ -202,6 +162,7 @@ export default function FullGamesScreen() {
                   style={styles.dateButton}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setSelectedFilter(null);
                     setSelectedDate(date);
                   }}
                   activeOpacity={0.7}
@@ -219,10 +180,8 @@ export default function FullGamesScreen() {
           </ScrollView>
         </View>
 
-        {/* <Text style={styles.fullDateText}>{formatFullChineseDate(selectedDate)}</Text> */}
-        
+        {data?.games?.some((game: { gameStatus: number }) => game.gameStatus === 2 || game.gameStatus === 3) && (
         <View style={styles.filterContainer}>
-          <Text style={styles.filterLabel}>筛选:</Text>
           <TouchableOpacity
             style={[
               styles.filterButton,
@@ -268,7 +227,7 @@ export default function FullGamesScreen() {
               热门
             </Text>
           </TouchableOpacity>
-        </View>
+        </View>)}
       </View>
 
       {(isLoading || (isRefetching && !data)) ? (
@@ -290,7 +249,7 @@ export default function FullGamesScreen() {
             </View>
           ))}
         </View>
-      ) : error && !isRefetching ? (
+      ) : error && !data && !isRefetching ? (
         <ErrorState 
           message={error instanceof Error ? error.message : '无法获取比赛数据'} 
           onRetry={refetch} 
@@ -390,25 +349,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
     marginTop: 4,
   },
-  fullDateText: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginTop: 8,
-  },
   filterContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     paddingHorizontal: 16,
     marginTop: 16,
-  },
-  filterLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '500',
-    marginRight: 10,
-    alignSelf: 'center',
   },
   filterButton: {
     paddingHorizontal: 16,

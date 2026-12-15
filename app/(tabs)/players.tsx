@@ -1,8 +1,8 @@
 import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import playerNames from '../../src/constants/playerNames.json';
-import { DayPicker, Star, useMatchDay } from '../../src/components/MatchDay';
+import { Star, useDayData, useMatchDay } from '../../src/components/MatchDay';
 import { FavoriteButton } from '../../src/components/Favorite';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   View, FlatList, TextInput, ActivityIndicator,
   Text, 
@@ -12,9 +12,10 @@ import {
   Image, 
   Dimensions, 
 } from 'react-native';
+import { ProfileTabs } from '../../src/components/ProfileForm';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { fetchPlayerStats, fetchAppConfig } from '../../src/services/api';
 import {
   SEASON_TYPES,
@@ -26,7 +27,6 @@ import { STAT_SECTIONS } from '../../src/config/playerStats';
 import { PlayerStatsResponse, Player } from '../../src/types/player';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../src/constants/theme';
-import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { Skeleton } from '../../src/components/Skeleton';
 import { ErrorState } from '../../src/components/ErrorState';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
@@ -39,29 +39,27 @@ function value(p: Star, metric: typeof metrics[number]) {
 }
 
 export default function PlayersStatsScreen() {
-  const [season, setSeason] = useState(false);
+  const [mode, setMode] = useState<'day' | 'season'>('day');
+  const [search, setSearch] = useState(false);
   const insets = useSafeAreaInsets();
   return <View style={styles.container}>
-    <ScreenHeader title="数据榜" insetsTop={insets.top} />
-    <View style={styles.seasonSegmentRow}>
-      {['当日', '赛季'].map((label,i) => <TouchableOpacity key={label}
-        style={[styles.seasonSegmentBtn, season === !!i && styles.seasonSegmentBtnActive]}
-        onPress={() => setSeason(!!i)}>
-        <Text style={[styles.seasonSegmentText, season === !!i && styles.seasonSegmentTextActive]}>{label}</Text>
-      </TouchableOpacity>)}
-    </View>
-    {season ? <SeasonBoard /> : <DailyBoard />}
+    <ScreenHeader title="数据榜" insetsTop={insets.top} rightElement={
+      <TouchableOpacity accessibilityLabel={search ? '关闭搜索' : '搜索球员'} style={styles.searchButton}
+        onPress={() => setSearch(!search)}>
+        <Ionicons name={search ? 'close' : 'search-outline'} size={22} color={COLORS.textMain} />
+      </TouchableOpacity>
+    } />
+    {!search && <ProfileTabs tabs={{ day: '当日', season: '赛季' }} selected={mode} onChange={setMode} />}
+    {search || mode === 'day' ? <DailyBoard key={String(search)} search={search} /> : <SeasonBoard />}
   </View>;
 }
 
-function DailyBoard() {
+function DailyBoard({ search }: { search: boolean }) {
   const router = useRouter();
   const [metric, setMetric] = useState<typeof metrics[number]>('gis');
   const [query, setQuery] = useState('');
-  const { performers, games, date, schedule, ranking, offset, setOffset } = useMatchDay();
-  useFocusEffect(useCallback(() => {
-    if (offset > 0) setOffset(0);
-  }, [offset, setOffset]));
+  const { today } = useMatchDay();
+  const { performers, games, date, schedule, ranking } = useDayData(today, usePathname() === '/players');
   const term = query.trim().toLowerCase();
   const sorted = performers.filter(p => Number.isFinite(value(p, metric))).sort((a,b) => value(b,metric) - value(a,metric));
   const ranks = new Map<number, number>();
@@ -74,7 +72,7 @@ function DailyBoard() {
     const opponent = game?.homeTeam.abbreviation === p.teamAbbreviation ? game.awayTeam : game?.homeTeam;
     const score = value(p, metric);
     return {
-      id: String(p.id), name: p.name, headshot: p.headshot, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
+      id: String(p.id), game: p.competitionId, name: p.name, headshot: p.headshot, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
       sub: opponent ? `对${opponent.nameZhCN || opponent.abbreviation} · ${game?.gameStatus === 2 ? '进行中' : '完场'}` : '',
       score: metric === 'gis' ? score.toFixed(1) : String(score),
       rank: ranks.get(score) ?? 0,
@@ -86,31 +84,37 @@ function DailyBoard() {
     const seen = new Set(ranked.map(p => p.id));
     for (const [id, name] of Object.entries(playerNames)) {
       if (!seen.has(id) && name.toLowerCase().includes(term)) {
-        extras.push({ id, name, headshot: undefined, team: '', abbr: '', sub: '球员资料', score: '', rank: 0 });
+        extras.push({ id, game: '', name, headshot: undefined, team: '', abbr: '', sub: '球员资料', score: '', rank: 0 });
       }
     }
   }
-  const rows = [...ranked, ...extras].filter(p => [p.name, p.team, p.abbr].join(' ').toLowerCase().includes(term));
+  const rows = [...ranked, ...extras].filter(p => [p.name, (playerNames as Record<string, string>)[p.id], p.team, p.abbr].join(' ').toLowerCase().includes(term));
+  const firstTip = games.find(g => g.gameStatus === 1)?.gameEtFormatted?.time;
   const pending = schedule.isPending || (ranking.isEnabled && ranking.isPending);
   return <>
-    <DayPicker pastOnly />
-    <TextInput style={styles.search} placeholder="搜索英文球员名或当日球队" placeholderTextColor={COLORS.muted}
-      autoCorrect={false} clearButtonMode="while-editing" value={query} onChangeText={setQuery} />
-    <View style={styles.metrics}>
+    {search && <TextInput autoFocus style={styles.search} placeholder="球员英文名或球队" placeholderTextColor={COLORS.muted}
+      autoCorrect={false} clearButtonMode="while-editing" value={query} onChangeText={setQuery} />}
+    {!!ranked.length && !search && <View style={styles.metrics}>
       {metrics.map((key,i) => <TouchableOpacity key={key} style={styles.metric} onPress={() => setMetric(key)}>
         <Text style={{ color: metric === key ? COLORS.accent : COLORS.muted, fontWeight: '700' }}>{['GIS','得分','篮板','助攻'][i]}</Text>
       </TouchableOpacity>)}
-    </View>
+    </View>}
     <FlatList key={date + metric + term} data={rows} keyExtractor={p => p.id} keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-      ListHeaderComponent={schedule.isError || ranking.isError ? <ErrorState message="当日榜更新失败"
+      ListHeaderComponent={!rows.length && (schedule.isError || ranking.isError) ? <ErrorState message="当日榜更新失败"
         onRetry={() => schedule.isError ? schedule.refetch() : ranking.refetch()} /> :
-        <Text style={styles.hint}>{ranked.length ? `已收录 ${ranked.length} 人 · 仅按已收录数据排序` : '当日表现'}{term ? ' · 同时搜索球员名录' : ''}</Text>}
-      ListEmptyComponent={pending ? <ActivityIndicator /> :
-        <Text style={styles.hint}>{term ? '未找到匹配的球员' : !games.length ? '当日无比赛' :
-          ranking.isEnabled ? '球员数据待更新' : '比赛开始后显示球员表现'}</Text>}
+        undefined}
+      ListEmptyComponent={schedule.isError || ranking.isError ? undefined : pending ? <ActivityIndicator style={{ marginTop: 50 }} /> :
+        <View style={styles.waiting}>
+          <Ionicons name={term || search ? 'search-outline' : 'stats-chart-outline'} size={32} color={COLORS.muted} />
+          <Text style={styles.emptyTitle}>{term ? '没有匹配的球员' : search ? '输入球员英文名' : !games.length ? '今天没有比赛' :
+            ranking.isEnabled ? '球员数据更新中' : '比赛开始后更新当日榜'}</Text>
+          {!search && !ranking.isEnabled && !!games.length && <Text style={styles.waitTime}>
+            {firstTip && `首场 ${firstTip}  ·  `}共 {games.length} 场
+          </Text>}
+        </View>}
       renderItem={({ item: p }) => <View style={styles.dailyRow}>
-        <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(`/player/${p.id}`)}>
+        <TouchableOpacity style={styles.dailyIdentity} onPress={() => router.push(p.game ? `/game/${p.game}/player/${p.id}` : `/player/${p.id}`)}>
           {!!p.rank && <Text style={styles.dailyRank}>{p.rank}</Text>}
           <PlayerPortrait id={p.id} uri={p.headshot} style={styles.playerAvatar} />
           <View style={{ flex: 1 }}>
@@ -155,6 +159,7 @@ function SeasonBoard() {
     refetch,
   } = useQuery<PlayerStatsResponse>({
     queryKey: ['playerStats', effectiveSeason, positionFilter, leagueYear],
+    staleTime: 300000,
     queryFn: ({ signal }) =>
       fetchPlayerStats({
         season: effectiveSeason,
@@ -206,24 +211,23 @@ function SeasonBoard() {
     );
   };
 
-  const renderStatSection = (section: typeof STAT_SECTIONS[0], index: number) => {
+  const renderStatSection = (section: typeof STAT_SECTIONS[0]) => {
     const categoryData = data?.topPlayersByStat[section.statName];
     if (!categoryData || !categoryData.players || categoryData.players.length === 0) {
       return null;
     }
 
-    // Show top 9 players
-    const top9 = categoryData.players.slice(0, 9);
+    const stat = section.statName;
+    const caption = stat.startsWith('avg') ? `场均${section.title}`
+      : stat.endsWith('Pct') ? section.title.replace('%', '命中率') : `${section.title}次数`;
 
     return (
-      <AnimatedSection key={section.statName} index={index} visible={!!data && !isRefetching}>
-        <View style={styles.statSection}>
-          <Text style={styles.statCaption}>{section.title} · 场均排名</Text>
-          <View style={styles.playersGrid}>
-            {top9.map((player) => renderPlayerCard(player, section.statName))}
-          </View>
+      <View style={styles.statSection}>
+        <Text style={styles.statCaption}>{caption}</Text>
+        <View style={styles.playersGrid}>
+          {categoryData.players.map(player => renderPlayerCard(player, stat))}
         </View>
-      </AnimatedSection>
+      </View>
     );
   };
 
@@ -252,7 +256,7 @@ function SeasonBoard() {
     );
   }
 
-  if (error && !isRefetching) {
+  if (error && !data && !isRefetching) {
     return (
       <ErrorState 
         message={error instanceof Error ? error.message : '无法获取球员榜单'} 
@@ -359,7 +363,7 @@ function SeasonBoard() {
                   );
                 })}
               </ScrollView>
-              {renderStatSection(current, 0)}
+              {renderStatSection(current)}
             </>
           ) : (
             <View style={styles.emptyState}>
@@ -378,6 +382,9 @@ function SeasonBoard() {
 }
 
 const styles = StyleSheet.create({
+  searchButton: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
+  waiting: { alignItems: 'center', paddingTop: 108, gap: 12 },
+  waitTime: { fontSize: 14, color: COLORS.muted },
   search: { marginHorizontal: 16, marginTop: 12, backgroundColor: COLORS.card, color: COLORS.textMain, fontSize: 16, paddingHorizontal: 14, minHeight: 44, borderRadius: 12 },
   metrics: { flexDirection: 'row', marginHorizontal: 16 },
   metric: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },

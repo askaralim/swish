@@ -1,5 +1,4 @@
 import { PlayerPortrait } from '@/src/components/PlayerPortrait';
-import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
@@ -11,8 +10,7 @@ import {
   Image, 
   TouchableOpacity, 
   ActivityIndicator,
-  Dimensions,
-  Animated,
+  useWindowDimensions,
   Platform,
   Alert
 } from 'react-native';
@@ -25,59 +23,13 @@ import {
   fetchTeamOverview,
 } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
-import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, MOTION } from '../../src/constants/theme';
-import { AnimatedSection } from '../../src/components/AnimatedSection';
-import { getGisTier } from '@/src/utils/getGisTier';
+import { COLORS } from '../../src/constants/theme';
 
 import { Skeleton } from '../../src/components/Skeleton';
 import { ErrorState } from '../../src/components/ErrorState';
 import { DetailScreenHeader } from '../../src/components/DetailScreenHeader';
 import { usePostHog } from 'posthog-react-native';
 import { goBackOrReplace } from '../../src/utils/navigation';
-
-const { width } = Dimensions.get('window');
-
-const HEADER_TABS_HEIGHT = 38;
-/** Top row (date/status/back) + scoreboard only; tabs sit below in normal flow. */
-const EXPANDED_TOP_ROW = 36;
-const SCOREBOARD_ROW = 60;
-const HEADER_EXPANDED_HEIGHT =
-  EXPANDED_TOP_ROW + SCOREBOARD_ROW + HEADER_TABS_HEIGHT;
-/** Compact score row + tabs always visible while scrolled. */
-const COMPACT_ROW_HEIGHT = 40;
-const HEADER_COLLAPSED_HEIGHT = COMPACT_ROW_HEIGHT + HEADER_TABS_HEIGHT;
-
-const AnimatedStatBar = ({ awayPct, homePct, visible }: { awayPct: number, homePct: number, visible: boolean }) => {
-  const widthAnim = useAnimatedValue(0);
-
-  useEffect(() => {
-    if (visible) {
-      Animated.timing(widthAnim, {
-        toValue: 1,
-        duration: MOTION.Emphasis,
-        delay: 80,
-        easing: MOTION.AppleEasing,
-        useNativeDriver: false,
-      }).start();
-    }
-  }, [visible, widthAnim]);
-
-  return (
-    <View style={styles.statBarContainer}>
-      <View style={styles.statBarBg}>
-        <Animated.View style={[styles.statBarFill, { 
-          width: widthAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${awayPct}%`] }), 
-          backgroundColor: COLORS.textSecondary, left: 0 
-        }]} />
-        <Animated.View style={[styles.statBarFill, { 
-          width: widthAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${homePct}%`] }), 
-          backgroundColor: COLORS.accent, right: 0 
-        }]} />
-      </View>
-    </View>
-  );
-};
 
 // --- Types ---
 interface Period {
@@ -108,6 +60,7 @@ interface Team {
 
 interface Athlete {
   athleteId: string;
+  gis?: number;
   name: string;
   shortName: string;
   headshot: string;
@@ -219,11 +172,14 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     }
   };
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Four basic stats fit next to the pinned player column before scrolling.
+  const cellWidth = { width: Math.max(36, Math.min(60, (width - 32 - 142) / 4)) };
+  const labelStyle = [styles.columnLabel, cellWidth];
+  const valueStyle = [styles.statCell, cellWidth];
   const [activeTab, setActiveTab] = useState<'game' | 'away' | 'home'>('game');
-  const scrollY = useAnimatedValue(0);
-  const headerOpacity = useAnimatedValue(0);
-  const tabIndicatorPos = useAnimatedValue(0);
-  const tabContentAnim = useAnimatedValue(0);
+  const [expanded, setExpanded] = useState(false);
+  const [showLeaders, setShowLeaders] = useState(false);
 
   // Data Fetching
   const { data: game, isLoading: isLoadingDetail, error: detailError, refetch } = useQuery<GameDetail>({
@@ -231,7 +187,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     queryFn: () => fetchGameDetail(id),
     refetchInterval: (query) => {
       const data = query.state.data as GameDetail | undefined;
-      return data?.gameStatus === 2 ? 15000 : false;
+      return data?.gameStatus === 2 ? 15000 : data?.gameStatus === 1 ? 60000 : false;
     },
     // Ensure we don't use cached data when it's live
     staleTime: (query) => {
@@ -244,38 +200,32 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const { data: summaryData, isLoading: isLoadingSummary } = useQuery({
     queryKey: ['gameSummary', id],
     queryFn: () => fetchGameSummary(id),
-    enabled: !!game && game.gameStatus === 3, 
+    enabled: game?.gameStatus === 3,
+    staleTime: 300000,
   });
 
   const { data: teamStatsAway, isLoading: isLoadingAway, isError: isErrorAway } = useQuery({
     queryKey: ['teamOverview', game?.awayTeam?.abbreviation],
     queryFn: () => fetchTeamOverview(game?.awayTeam?.abbreviation || ''),
-    enabled: !!game?.awayTeam && (Number(game?.gameStatus) === 1 || Number(game?.gameStatus) === 6),
+    enabled: !!game?.awayTeam?.abbreviation && (Number(game?.gameStatus) === 1 || Number(game?.gameStatus) === 6),
   });
 
   const { data: teamStatsHome, isLoading: isLoadingHome, isError: isErrorHome } = useQuery({
     queryKey: ['teamOverview', game?.homeTeam?.abbreviation],
     queryFn: () => fetchTeamOverview(game?.homeTeam?.abbreviation || ''),
-    enabled: !!game?.homeTeam && (Number(game?.gameStatus) === 1 || Number(game?.gameStatus) === 6),
+    enabled: !!game?.homeTeam?.abbreviation && (Number(game?.gameStatus) === 1 || Number(game?.gameStatus) === 6),
   });
 
-  const isDataLoaded = Boolean(!isLoadingDetail && game);
   useEffect(() => {
-    if (!isLoadingDetail && game) {
+    if (game?.gameStatus) {
       posthog.capture('game_viewed', {
         game_id: id,
         game_status: game.gameStatus,
         home_team: game.homeTeam?.abbreviation ?? null,
         away_team: game.awayTeam?.abbreviation ?? null,
       });
-      Animated.timing(headerOpacity, {
-        toValue: 1,
-        duration: MOTION.Fast,
-        easing: MOTION.AppleEasing,
-        useNativeDriver: false,
-      }).start();
     }
-  }, [isLoadingDetail, game, headerOpacity]);
+  }, [id, game?.gameStatus, game?.homeTeam?.abbreviation, game?.awayTeam?.abbreviation, posthog]);
 
   const handleTabChange = (tab: 'game' | 'away' | 'home') => {
     if (tab === activeTab) return;
@@ -285,106 +235,28 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       tab,
       previous_tab: activeTab,
     });
-    const targetPos = tab === 'game' ? 0 : tab === 'away' ? 1 : 2;
-
-    Animated.parallel([
-      Animated.timing(tabIndicatorPos, {
-        toValue: targetPos,
-        duration: MOTION.Standard,
-        easing: MOTION.AppleEasing,
-        useNativeDriver: false,
-      }),
-      Animated.timing(tabContentAnim, {
-        toValue: 1,
-        duration: MOTION.Fast,
-        easing: MOTION.AppleEasing,
-        useNativeDriver: true,
-      })
-    ]).start(() => {
-      setActiveTab(tab);
-      tabContentAnim.setValue(0);
-    });
+    setActiveTab(tab);
   };
 
-  // Header: shrink main score area; tabs stay pinned (no fade) so scroll padding can match real height.
-  const headerOuterHeight = scrollY.interpolate({
-    inputRange: [0, 56],
-    outputRange: [HEADER_EXPANDED_HEIGHT + insets.top, HEADER_COLLAPSED_HEIGHT + insets.top],
-    extrapolate: 'clamp',
-  });
-  const headerMainHeight = scrollY.interpolate({
-    inputRange: [0, 56],
-    outputRange: [
-      HEADER_EXPANDED_HEIGHT - HEADER_TABS_HEIGHT,
-      HEADER_COLLAPSED_HEIGHT - HEADER_TABS_HEIGHT,
-    ],
-    extrapolate: 'clamp',
-  });
-  const expandedOpacity = scrollY.interpolate({
-    inputRange: [0, 32],
-    outputRange: [1, 0],
-    extrapolate: 'clamp',
-  });
-  const expandedTranslateY = scrollY.interpolate({
-    inputRange: [0, 56],
-    outputRange: [0, -8],
-    extrapolate: 'clamp',
-  });
-  const compactOpacity = scrollY.interpolate({
-    inputRange: [20, 48],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  });
-  const compactTranslateY = scrollY.interpolate({
-    inputRange: [20, 52],
-    outputRange: [4, 0],
-    extrapolate: 'clamp',
-  });
-
-  if (isLoadingDetail) {
+  if (!game) {
     return (
       <View style={styles.container}>
-        <View style={[styles.header, { height: HEADER_EXPANDED_HEIGHT + insets.top, paddingTop: insets.top, backgroundColor: COLORS.header }]}>
-          <DetailScreenHeader onBack={handleBack} paddingTop={0}>
-          <View style={[styles.scoreboard, { paddingBottom: 48 }]}>
-            <View style={styles.teamContainer}>
-              <Skeleton width={44} height={44} borderRadius={22} />
-              <Skeleton width={60} height={12} style={{ marginTop: 8 }} />
-            </View>
-            <View style={styles.scoreContainer}>
-              <Skeleton width={100} height={36} />
-              <Skeleton width={60} height={12} style={{ marginTop: 8 }} />
-            </View>
-            <View style={styles.teamContainer}>
-              <Skeleton width={44} height={44} borderRadius={22} />
-              <Skeleton width={60} height={12} style={{ marginTop: 8 }} />
-            </View>
+        <DetailScreenHeader paddingTop={insets.top} onBack={handleBack}
+          center={<Text style={styles.sectionHeader}>比赛详情</Text>} />
+        {isLoadingDetail ? (
+          <View style={styles.loading}>
+            <Skeleton width="100%" height={68} />
+            <Skeleton width="85%" height={20} />
+            <Skeleton width="100%" height={112} />
           </View>
-          </DetailScreenHeader>
-        </View>
-        <ScrollView style={{ marginTop: HEADER_EXPANDED_HEIGHT + insets.top + 20 }} contentContainerStyle={{ padding: 16 }}>
-          <Skeleton width="100%" height={100} borderRadius={16} style={{ marginBottom: 24 }} />
-          <Skeleton width="100%" height={200} borderRadius={16} style={{ marginBottom: 24 }} />
-          <Skeleton width="100%" height={150} borderRadius={16} />
-        </ScrollView>
+        ) : <ErrorState message={detailError ? '比赛加载失败' : '比赛数据待更新'} onRetry={refetch} />}
       </View>
     );
   }
 
-  if (detailError) {
-    return (
-      <ErrorState 
-        message={detailError instanceof Error ? detailError.message : '无法获取比赛详情'} 
-        onRetry={refetch} 
-      />
-    );
-  }
-
-  if (!game) return null;
-
   const { homeTeam, awayTeam } = game;
   const teams = [awayTeam, homeTeam];
-  const summary = teams.reduce((text: string, team) => {
+  const summary: string = teams.reduce((text: string, team) => {
     if (!team.nameZhCN || !team.name) return text;
     return text.replaceAll(`${team.city} ${team.name}`, team.nameZhCN).replaceAll(team.name, team.nameZhCN);
   }, summaryData?.summary || '');
@@ -392,41 +264,58 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const isFinished = Number(game.gameStatus) === 3;
   const periods = Array.from({ length: Math.max(4, awayTeam.periods?.length ?? 0, homeTeam.periods?.length ?? 0) }, (_,i) => i+1);
   const points = (team: Team, n: number) => team.periods?.find(p => p.period === n)?.score;
-  const sides = [awayTeam, homeTeam];
-  const verified = isFinished && sides.every(team =>
-    periods.every(n => Number.isFinite(points(team,n))) &&
-    periods.reduce((total,n) => total + Number(points(team,n)), 0) === Number(team.score));
-  const halves = verified ? [1,3].map(n => sides.map(team =>
-    Number(points(team,n)) + Number(points(team,n+1)))) : null;
+  const verified = isFinished && teams.every(team =>
+    periods.every(n => Number.isFinite(points(team, n))) &&
+    periods.reduce((total, n) => total + Number(points(team, n)), 0) === Number(team.score));
   const winner = Number(awayTeam.score) > Number(homeTeam.score) ? 0 : 1;
   const loser = 1 - winner;
-  const comeback = halves && halves[0][loser] - halves[0][winner];
+  // Only show period-end leads when the period totals reconcile with the final score.
+  let lead = 0;
+  const margins = verified ? periods.map(n => {
+    lead += Number(points(awayTeam, n)) - Number(points(homeTeam, n));
+    return lead;
+  }) : [];
+
   // Legacy summaries can attribute fewer turnovers to the winner even when the totals disagree.
   const totals = game.boxscore?.teamStatistics;
   const turnovers = teams.map(team => [totals?.team1, totals?.team2]
     .find(row => row?.teamAbbreviation === team.abbreviation)?.turnovers);
-  const turnoverRecap = summary.includes('失误') && turnovers.every(Number.isFinite) &&
-    turnovers[winner] > turnovers[loser]
-    ? `${teams[winner].nameZhCN}全场失误 ${turnovers[winner]} 次，${teams[loser].nameZhCN}失误 ${turnovers[loser]} 次。${teams[winner].nameZhCN}最终以 ${teams[winner].score}–${teams[loser].score} 取胜。`
-    : null;
+  const turnoverConflict = summary.includes('失误') && turnovers.every(Number.isFinite) &&
+    turnovers[winner] > turnovers[loser];
+  // The API appends the final score for standalone recaps. It's already pinned above this view.
+  const recap = turnoverConflict
+    ? `${teams[winner].nameZhCN}全场失误 ${turnovers[winner]} 次，${teams[loser].nameZhCN}失误 ${turnovers[loser]} 次。`
+    : summary.replace(/(?:最终，)?[^。！？]*?\d+比\d+击败[^。！？]+。$/, '').trim();
+  const sentences = recap.match(/[^。！？]+[。！？]?/g) || [];
+  const collapsible = recap.length > 135 && sentences.length > 2;
+  const preview = collapsible && !expanded ? sentences.slice(0, 2).join('') : recap;
+  const standouts = teams.flatMap((team, index) => {
+    const box = game.boxscore?.teams?.find(row => row.homeAway === (index ? 'home' : 'away'));
+    if (!box) return [];
+    const [best] = [...(box.starters || []), ...(box.bench || [])]
+      .filter(player => !player.didNotPlay && player.stats && Number.isFinite(player.gis))
+      .sort((a,b) => Number(b.gis) - Number(a.gis));
+    return best ? [{ team, player: best }] : [];
+  });
+
   const scoreLabel = game.gameStatus === 1 ? game.gameEtFormatted?.time || '待定'
     : game.gameStatus === 6 ? '延期' : `${awayTeam.score ?? '–'} – ${homeTeam.score ?? '–'}`;
   const gameStatusLabel =
-    game.gameStatus === 3 ? '已结束' :
+    game.gameStatus === 3 ? (periods.length > 4 ? '加时完场' : '完场') :
     game.gameStatus === 2 ? '' :
-    game.gameStatus === 6 ? '延期' :
+    game.gameStatus === 6 ? '' :
     game.gameStatus === 1 ? '未开赛' :
-    game.gameStatusText.toUpperCase();
-  const liveClockLabel = game.gameStatus === 2
-    ? `${game.period > 4 ? `OT${game.period - 4}` : `第${game.period}节`} ${game.gameClock}`
-    : '';
+    game.gameStatusText?.toUpperCase();
+  const liveClockLabel = game.gameStatus === 2 && game.period > 0
+    ? `${game.period > 4 ? `OT${game.period - 4}` : `第${game.period}节`} ${game.gameClock || ''}`
+    : '进行中';
   const expandedStatusLabel = game.gameStatus === 2 && liveClockLabel ? liveClockLabel : gameStatusLabel;
   const gameDateLabel: string | undefined = (() => {
+    if (game.gameEtFormatted?.date) return game.gameEtFormatted.date;
     const gameWithDate = game as GameDetail;
     const rawDate =
       gameWithDate.dateFormatted?.date ||
       gameWithDate.dateFormatted?.dateTime ||
-      gameWithDate.gameEtFormatted?.date ||
       gameWithDate.gameEtFormatted?.dateTime ||
       gameWithDate.gameDate ||
       gameWithDate.date;
@@ -468,7 +357,10 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           {homeDisplay && <Text style={styles.statSubValue}>{homeDisplay}</Text>}
         </View>
       </View>
-      <AnimatedStatBar awayPct={awayPct} homePct={homePct} visible={isDataLoaded} />
+      <View style={styles.statBarContainer}>
+        <View style={[styles.statBarFill, { width: `${awayPct}%`, backgroundColor: COLORS.muted }]} />
+        <View style={[styles.statBarFill, { width: `${homePct}%`, backgroundColor: COLORS.accent }]} />
+      </View>
     </View>
   );
 
@@ -486,7 +378,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
 
     if (!awayP || !homeP) return null;
 
-    const renderPerformerRow = (label: string, awayPerf: any, homePerf: any, statKey: string) => (
+    const renderPerformerRow = (label: string, awayPerf: Athlete | undefined, homePerf: Athlete | undefined, statKey: string) => awayPerf && homePerf && (
       <View style={styles.perfRow} key={label}>
         <TouchableOpacity 
           style={styles.perfPlayerSide}
@@ -515,27 +407,29 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     );
 
     return (
-      <AnimatedSection index={2} visible={isDataLoaded}>
         <View style={styles.section}>
-          <Text style={styles.sectionHeader}>关键数据</Text>
-          <View style={styles.perfCard}>
-            {renderPerformerRow('得分', awayP.points[0], homeP.points[0], 'points')}
-            {renderPerformerRow('篮板', awayP.rebounds[0], homeP.rebounds[0], 'rebounds')}
-            {renderPerformerRow('助攻', awayP.assists[0], homeP.assists[0], 'assists')}
-            {renderPerformerRow('+/-', awayP.plusMinus[0], homeP.plusMinus[0], 'plusMinus')}
-          </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showLeaders }}
+            onPress={() => setShowLeaders(value => !value)} style={styles.sectionControl}>
+            <Text style={styles.sectionHeader}>单项领先</Text>
+            <Ionicons name={showLeaders ? 'chevron-up' : 'chevron-down'} color={COLORS.muted} size={18} />
+          </TouchableOpacity>
+          {showLeaders && <View>
+            {renderPerformerRow('得分', awayP.points?.[0], homeP.points?.[0], 'points')}
+            {renderPerformerRow('篮板', awayP.rebounds?.[0], homeP.rebounds?.[0], 'rebounds')}
+            {renderPerformerRow('助攻', awayP.assists?.[0], homeP.assists?.[0], 'assists')}
+            {renderPerformerRow('+/-', awayP.plusMinus?.[0], homeP.plusMinus?.[0], 'plusMinus')}
+          </View>}
         </View>
-      </AnimatedSection>
     );
   };
 
   const renderDetailedTeamStats = () => {
     if (!isScheduled && game.boxscore?.teamStatistics) {
-      const t1 = game.boxscore.teamStatistics.team1;
-      const t2 = game.boxscore.teamStatistics.team2;
+      const rows = [game.boxscore.teamStatistics.team1, game.boxscore.teamStatistics.team2];
+      const [t1, t2] = teams.map(team => rows.find(row => row?.teamAbbreviation === team.abbreviation));
+      if (!t1 || !t2) return null;
 
       return (
-        <AnimatedSection index={3} visible={isDataLoaded}>
           <View style={styles.section}>
             <Text style={styles.sectionHeader}>数据对比</Text>
             <View style={styles.detailedStatsCard}>
@@ -561,11 +455,10 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
               <View style={styles.statsDivider} />
               <View style={styles.statsGroup}>
                 {renderStatRow('最大领先', t1.largestLead, t2.largestLead, calcPct(t1.largestLead, t2.largestLead), calcPct(t2.largestLead, t1.largestLead))}
-                {renderStatRow('犯规', t1.fouls, t2.fouls, calcPct(t2.fouls, t1.fouls), calcPct(t1.fouls, t2.fouls))}
+                {renderStatRow('犯规', t1.fouls, t2.fouls, calcPct(t1.fouls, t2.fouls), calcPct(t2.fouls, t1.fouls))}
               </View>
             </View>
           </View>
-        </AnimatedSection>
       );
     }
 
@@ -575,8 +468,12 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       
       if (!away?.statistics || !home?.statistics) return null;
 
-      const getVal = (stats: TeamStatItem[], name: string) => 
-        stats.find(s => s.name === name || s.label === name)?.displayValue || '0';
+      const getVal = (stats: TeamStatItem[], name: string) =>
+        stats.find(s => s.name === name || s.label === name)?.displayValue || '—';
+      const streak = (stats: TeamStatItem[]) => {
+        const match = getVal(stats, 'streak').match(/^([WL])(\d+)$/);
+        return match ? match[2] + (match[1] === 'W' ? '连胜' : '连败') : '—';
+      };
 
       const renderInfoRow = (label: string, awayVal: string, homeVal: string) => (
         <View style={styles.statRow} key={label}>
@@ -590,14 +487,13 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       );
 
       return (
-        <AnimatedSection index={3} visible={isDataLoaded}>
           <View style={styles.section}>
             <Text style={styles.sectionHeader}>赛季场均对比</Text>
             <View style={styles.detailedStatsCard}>
               {/* Group 1: Form & Efficiency */}
               <View style={styles.statsGroup}>
                 {renderInfoRow('近期战绩', getVal(away.statistics, 'Last Ten Games'), getVal(home.statistics, 'Last Ten Games'))}
-                {renderInfoRow('连胜/连败', getVal(away.statistics, 'streak').startsWith('W') ? getVal(away.statistics, 'streak').slice(1) + '连胜' : getVal(away.statistics, 'streak').slice(1) + '连败', getVal(home.statistics, 'streak').startsWith('W') ? getVal(home.statistics, 'streak').slice(1) + '连胜' : getVal(home.statistics, 'streak').slice(1) + '连败')}
+                {renderInfoRow('连胜 / 连败', streak(away.statistics), streak(home.statistics))}
               </View>
 
               <View style={styles.statsDivider} />
@@ -605,7 +501,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
               {/* Group 2: Scoring */}
               <View style={styles.statsGroup}>
                 {renderStatRow('场均得分', getVal(away.statistics, 'avgPoints'), getVal(home.statistics, 'avgPoints'), calcPct(getVal(away.statistics, 'avgPoints'), getVal(home.statistics, 'avgPoints')), calcPct(getVal(home.statistics, 'avgPoints'), getVal(away.statistics, 'avgPoints')))}
-                {renderStatRow('场均失分', getVal(away.statistics, 'avgPointsAgainst'), getVal(home.statistics, 'avgPointsAgainst'), calcPct(getVal(home.statistics, 'avgPointsAgainst'), getVal(away.statistics, 'avgPointsAgainst')), calcPct(getVal(away.statistics, 'avgPointsAgainst'), getVal(home.statistics, 'avgPointsAgainst')))}
+                {renderStatRow('场均失分', getVal(away.statistics, 'avgPointsAgainst'), getVal(home.statistics, 'avgPointsAgainst'), calcPct(getVal(away.statistics, 'avgPointsAgainst'), getVal(home.statistics, 'avgPointsAgainst')), calcPct(getVal(home.statistics, 'avgPointsAgainst'), getVal(away.statistics, 'avgPointsAgainst')))}
                 {renderStatRow('投篮命中率', `${getVal(away.statistics, 'fieldGoalPct')}%`, `${getVal(home.statistics, 'fieldGoalPct')}%`, calcPct(getVal(away.statistics, 'fieldGoalPct'), getVal(home.statistics, 'fieldGoalPct')), calcPct(getVal(home.statistics, 'fieldGoalPct'), getVal(away.statistics, 'fieldGoalPct')))}
                 {renderStatRow('三分命中率', `${getVal(away.statistics, 'threePointFieldGoalPct')}%`, `${getVal(home.statistics, 'threePointFieldGoalPct')}%`, calcPct(getVal(away.statistics, 'threePointFieldGoalPct'), getVal(home.statistics, 'threePointFieldGoalPct')), calcPct(getVal(home.statistics, 'threePointFieldGoalPct'), getVal(away.statistics, 'threePointFieldGoalPct')))}
               </View>
@@ -618,11 +514,10 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                 {renderStatRow('场均助攻', getVal(away.statistics, 'avgAssists'), getVal(home.statistics, 'avgAssists'), calcPct(getVal(away.statistics, 'avgAssists'), getVal(home.statistics, 'avgAssists')), calcPct(getVal(home.statistics, 'avgAssists'), getVal(away.statistics, 'avgAssists')))}
                 {renderStatRow('场均抢断', getVal(away.statistics, 'avgSteals'), getVal(home.statistics, 'avgSteals'), calcPct(getVal(away.statistics, 'avgSteals'), getVal(home.statistics, 'avgSteals')), calcPct(getVal(home.statistics, 'avgSteals'), getVal(away.statistics, 'avgSteals')))}
                 {renderStatRow('场均盖帽', getVal(away.statistics, 'avgBlocks'), getVal(home.statistics, 'avgBlocks'), calcPct(getVal(away.statistics, 'avgBlocks'), getVal(home.statistics, 'avgBlocks')), calcPct(getVal(home.statistics, 'avgBlocks'), getVal(away.statistics, 'avgBlocks')))}
-                {renderStatRow('场均失误', getVal(away.statistics, 'avgTotalTurnovers'), getVal(home.statistics, 'avgTotalTurnovers'), calcPct(getVal(home.statistics, 'avgTotalTurnovers'), getVal(away.statistics, 'avgTotalTurnovers')), calcPct(getVal(away.statistics, 'avgTotalTurnovers'), getVal(home.statistics, 'avgTotalTurnovers')))}
+                {renderStatRow('场均失误', getVal(away.statistics, 'avgTotalTurnovers'), getVal(home.statistics, 'avgTotalTurnovers'), calcPct(getVal(away.statistics, 'avgTotalTurnovers'), getVal(home.statistics, 'avgTotalTurnovers')), calcPct(getVal(home.statistics, 'avgTotalTurnovers'), getVal(away.statistics, 'avgTotalTurnovers')))}
               </View>
             </View>
           </View>
-        </AnimatedSection>
       );
     }
 
@@ -630,15 +525,15 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   };
 
   const renderSeasonSeries = () => {
-    if (!game.seasonSeries?.games?.length) return null;
+    const series = game.seasonSeries?.games?.filter(g => !g.isCurrentGame && String(g.gameId) !== id);
+    if (!series?.length) return null;
 
     return (
-      <AnimatedSection index={1} visible={isDataLoaded}>
         <View style={styles.section}>
           <Text style={styles.sectionHeader}>赛季交锋</Text>
           <View style={styles.seriesCard}>
-            {game.seasonSeries.games.map((g: any, idx: number) => (
-              <View key={idx} style={[styles.seriesRow, idx < game.seasonSeries.games.length - 1 && styles.seriesDivider]}>
+            {series.map((g: any, idx: number) => (
+              <View key={idx} style={[styles.seriesRow, idx < series.length - 1 && styles.seriesDivider]}>
                 <Text style={styles.seriesDate} numberOfLines={1}>{g.dateFormatted?.shortDate || g.dateFormatted?.date || '—'}</Text>
                 <View style={styles.seriesContent}>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.seriesTeam, g.winner === 'away' && styles.boldText]}>
@@ -654,7 +549,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             ))}
           </View>
         </View>
-      </AnimatedSection>
     );
   };
 
@@ -684,11 +578,11 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                     <Text style={styles.injuryPlayerName}>{p.name}</Text>
                     <View style={[styles.injuryStatusBadge, { backgroundColor: p.status.toLowerCase().includes('out') ? '#ef444420' : '#f59e0b20' }]}>
                       <Text style={[styles.injuryStatusText, { color: p.status.toLowerCase().includes('out') ? '#ef4444' : '#f59e0b' }]}>
-                        {p.status}
+                        {p.status === 'Out' ? '缺阵' : p.status === 'Day-To-Day' ? '出战存疑' : p.status}
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.injuryComment} numberOfLines={1}>{p.statusText}</Text>
+                  <Text style={styles.injuryComment} numberOfLines={2}>{p.statusText}</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -698,7 +592,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     };
 
     return (
-      <AnimatedSection index={2} visible={isDataLoaded}>
         <View style={styles.section}>
           <Text style={styles.sectionHeader}>伤病名单</Text>
           <View style={styles.injuryContainer}>
@@ -706,173 +599,98 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             {renderTeamInjuries(homeTeam.abbreviation, homeTeam.nameZhCN, home)}
           </View>
         </View>
-      </AnimatedSection>
     );
   };
 
   const renderGameTab = () => (
     <View style={styles.tabContent}>
-      {/* 1. Both Teams Basic Data (for scheduled) */}
       {isScheduled && (
-        <AnimatedSection index={0} visible={isDataLoaded}>
-          <View style={styles.pregameInfoCard}>
-            <View style={styles.pregameTeam}>
-              <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.teamHeaderLogo} />
-              <Text style={styles.pregameRecord}>{awayTeam.wins}-{awayTeam.losses}</Text>
-              <Text style={styles.pregameLabel}>战绩</Text>
-            </View>
-            <View style={styles.pregameDivider} />
-            <View style={styles.pregameTeam}>
-              <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.teamHeaderLogo} />
-              <Text style={styles.pregameRecord}>{homeTeam.wins}-{homeTeam.losses}</Text>
-              <Text style={styles.pregameLabel}>战绩</Text>
-            </View>
+        <View style={styles.records}>
+          <Text style={styles.record}>{awayTeam.wins != null ? `${awayTeam.wins} 胜 ${awayTeam.losses} 负` : '—'}</Text>
+          <Text style={styles.caption}>赛季战绩</Text>
+          <Text style={styles.record}>{homeTeam.wins != null ? `${homeTeam.wins} 胜 ${homeTeam.losses} 负` : '—'}</Text>
+        </View>
+      )}
+      {isScheduled && renderSeasonSeries()}
+      {isScheduled && renderInjuries()}
+
+      {isFinished && (isLoadingSummary || !!recap) && (
+        <View style={styles.recap}>
+          <View style={styles.recapHeading}>
+            <Text style={styles.sectionHeader}>{!turnoverConflict && summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾'}</Text>
+            {collapsible && <TouchableOpacity hitSlop={10} accessibilityRole="button"
+              accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
+              <Text style={styles.more}>{expanded ? '收起' : '展开'}</Text>
+            </TouchableOpacity>}
           </View>
-        </AnimatedSection>
+          {isLoadingSummary ? <Skeleton width="90%" height={18} /> : <Text style={styles.aiText}>{preview}</Text>}
+        </View>
       )}
 
       {!isScheduled && (
-        <AnimatedSection index={0} visible={isDataLoaded}>
-          <View style={styles.periodScoresCard}>
-            <View style={styles.periodRow}>
-              <View style={styles.periodTeamInfo}><Text style={styles.periodLabel}>分节比分</Text></View>
-              {periods.map(n => <Text key={n} style={[styles.periodValueBox, styles.periodLabel]}>
-                {n > 4 ? `OT${n-4}` : `Q${n}`}
-              </Text>)}
-              <Text style={[styles.periodValueBox, styles.periodLabel]}>总分</Text>
+        <View style={styles.periodScores}>
+          <View style={styles.periodRow}>
+            <Text style={[styles.periodTeamInfo, styles.caption]}>分节</Text>
+            {periods.map(n => <Text key={n} style={[styles.periodValueBox, styles.caption]}>
+              {n > 4 ? `OT${n-4}` : `Q${n}`}
+            </Text>)}
+          </View>
+          {teams.map((team, index) => (
+            <View key={team.id} style={styles.periodRow}>
+              <Text style={[styles.periodTeamInfo, styles.periodTeamName]} numberOfLines={1} adjustsFontSizeToFit>
+                {team.nameZhCN || team.abbreviation}
+              </Text>
+              {periods.map(n => {
+                const score = points(team, n);
+                const other = points(teams[1-index], n);
+                return <Text key={n} style={[styles.periodValueBox, styles.periodScore,
+                  score != null && other != null && score > other && styles.periodWon]}>
+                  {score ?? '–'}
+                </Text>;
+              })}
             </View>
-            {[awayTeam, homeTeam].map((team, index) => (
-              <View key={team.id} style={styles.periodRow}>
-                <View style={styles.periodTeamInfo}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.periodTeamName}>{team.nameZhCN || team.abbreviation}</Text>
-                </View>
-                {periods.map(n => {
-                  const score = points(team,n);
-                  const other = points(index ? awayTeam : homeTeam,n);
-                  return <Text key={n} style={[styles.periodValueBox, styles.periodScore,
-                    score != null && other != null && score > other && { color: COLORS.accent }]}>
-                    {score ?? '–'}
-                  </Text>;
-                })}
-                <Text style={[styles.periodValueBox, styles.periodScore, styles.periodTotalScore]}>{team.score}</Text>
+          ))}
+          {verified && <View style={[styles.periodRow, styles.marginRow]}>
+            <Text style={[styles.periodTeamInfo, styles.caption]}>节末领先</Text>
+            {margins.map((diff, i) => (
+              <View key={i} style={styles.marginCell}>
+                {diff !== 0 && <Image style={styles.marginLogo} source={getTeamImage(teams[diff > 0 ? 0 : 1].abbreviation)} />}
+                <Text style={styles.marginText}>{diff === 0 ? '平' : Math.abs(diff)}</Text>
               </View>
             ))}
-            {halves && comeback != null && comeback > 0 && periods.length === 4 && (
-              <Text style={[styles.aiText, { marginTop: 14 }]}>
-                {sides[winner].nameZhCN}半场落后 {comeback} 分，下半场打出 {halves[1][winner]}–{halves[1][loser]}，逆转取胜。
-              </Text>
-            )}
-            {halves && <View style={styles.flow}>
-              {halves.map((half,i) => (
-                <View key={i} style={styles.half}>
-                  <Text style={styles.halfLabel}>{i ? '下半场' : '上半场'}</Text>
-                  <Text style={styles.periodTeamName}>{half[0]} – {half[1]}</Text>
-                </View>
-              ))}
-            </View>}
-          </View>
-        </AnimatedSection>
+          </View>}
+        </View>
       )}
 
-      {/* 3. Season Series (for scheduled) */}
-      {isScheduled && renderSeasonSeries()}
-
-      {/* 4. Injuries (for scheduled) */}
-      {isScheduled && renderInjuries()}
-
-      {/* 2. Understanding (AI Summary) */}
-      {isFinished && !!(isLoadingSummary || summary) && (
-        <AnimatedSection index={1} visible={isDataLoaded}>
-          <View style={styles.highlightSection}>
-            <LinearGradient
-              colors={['#1d9bf010', COLORS.card]}
-              style={styles.aiSummaryCard}
-            >
-              <View style={styles.aiHeader}>
-                <Ionicons name="sparkles" size={14} color={COLORS.accent} />
-                <Text style={styles.aiTitle}>{turnoverRecap || summaryData?.source !== 'ai' ? '赛后数据' : 'AI 战报 · 自动生成，仅供参考'}</Text>
-              </View>
-              {isLoadingSummary ? (
-                <View style={styles.aiLoadingContainer}>
-                  <Skeleton width="100%" height={20} style={{ marginBottom: 12 }} />
-                  <Skeleton width="90%" height={20} style={{ marginBottom: 12 }} />
-                  <Skeleton width="95%" height={20} />
-                  <Text style={styles.aiLoadingText}>正在生成 AI 比赛总结...</Text>
-                </View>
-              ) : summary ? (
-                <Text style={styles.aiText}>{turnoverRecap ?? summary}</Text>
-              ) : (
-                <Text style={styles.aiText}>暂无 AI 总结</Text>
-              )}
-            </LinearGradient>
-          </View>
-        </AnimatedSection>
-      )}
-
-      {/* 3. Human Story (MVP & Top Performers) */}
-      {game.boxscore?.gameMVP && !isScheduled && (
-        <AnimatedSection index={2} visible={isDataLoaded}>
-          <View style={styles.section}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={[styles.sectionHeader, { marginBottom: 0 }]}>胜方最佳 · GIS</Text>
-              <TouchableOpacity
-                onPress={() => Alert.alert('Swish 评分', '比赛影响力评分用于衡量一名球员在一场比赛中的整体贡献，综合考虑得分、组织进攻、防守以及效率等因素。')}
-                style={{ marginLeft: 6 }}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Ionicons name="information-circle-outline" size={20} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity 
-              style={styles.mvpCompactCard}
-              onPress={() => game.boxscore?.gameMVP?.athleteId && navigateToPlayer(game.boxscore.gameMVP.athleteId)}
-            >
-
-              <PlayerPortrait id={game.boxscore.gameMVP.athleteId} uri={game.boxscore.gameMVP.headshot} style={styles.mvpHeadshot} />
-
-              <View style={styles.mvpInfo}>
-                {game.boxscore.gameMVP.gis != null && (
-                  <View style={styles.gisHighlight}>
-                    <Text style={styles.gisValue}>{game.boxscore.gameMVP.gis}</Text>
-                    <Text style={styles.gisTier}>{getGisTier(Number(game.boxscore.gameMVP.gis))}</Text>
-                  </View>
-                )}
-                <Text style={styles.mvpName}>{game.boxscore.gameMVP.name}</Text>
-                <View style={styles.mvpStatsRow}>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.points}</Text>
-                    <Text style={styles.mvpStatLabel}>得分</Text>
-                  </View>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.rebounds}</Text>
-                    <Text style={styles.mvpStatLabel}>篮板</Text>
-                  </View>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.assists}</Text>
-                    <Text style={styles.mvpStatLabel}>助攻</Text>
-                  </View>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.steals}</Text>
-                    <Text style={styles.mvpStatLabel}>抢断</Text>
-                  </View>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.blocks}</Text>
-                    <Text style={styles.mvpStatLabel}>盖帽</Text>
-                  </View>
-                  <View style={styles.mvpStatBlock}>
-                    <Text style={styles.mvpStatValue}>{game.boxscore.gameMVP.stats.turnovers}</Text>
-                    <Text style={styles.mvpStatLabel}>失误</Text>
-                  </View>
-                </View>
-              </View>
+      {!isScheduled && standouts.length > 0 && (
+        <View style={styles.standouts}>
+          <View style={styles.recapHeading}>
+            <Text style={styles.sectionHeader}>{isFinished && standouts.length === 2 ? '两队最佳' : '场上表现'}</Text>
+            <TouchableOpacity accessibilityLabel="查看 GIS 评分说明" accessibilityRole="button"
+              style={styles.gisLabel} hitSlop={10}
+              onPress={() => Alert.alert('GIS 评分', '综合得分、篮板、助攻、效率与防守，扣除失误等影响。完赛后胜方加 2 分。')}>
+              <Text style={styles.caption}>GIS</Text>
+              <Ionicons name="information-circle-outline" size={15} color={COLORS.muted} />
             </TouchableOpacity>
           </View>
-        </AnimatedSection>
+          {standouts.map(({ team, player }) => (
+            <TouchableOpacity key={team.id} style={styles.standout} accessibilityRole="button"
+              accessibilityLabel={`查看${player.name}的表现卡`} onPress={() => navigateToPlayer(player.athleteId, player.name)}>
+              <View>
+                <PlayerPortrait id={player.athleteId} uri={player.headshot} style={styles.standoutFace} />
+                <Image source={getTeamImage(team.abbreviation)} style={styles.standoutLogo} />
+              </View>
+              <View style={styles.standoutInfo}>
+                <Text style={styles.standoutName} numberOfLines={1} adjustsFontSizeToFit>{player.name || player.shortName}</Text>
+                <Text style={styles.standoutLine}>{player.stats.points} 分  ·  {player.stats.rebounds} 篮板  ·  {player.stats.assists} 助攻</Text>
+              </View>
+              <Text style={styles.gisValue}>{Number(player.gis).toFixed(1)}</Text>
+              <Ionicons name="chevron-forward" size={15} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          ))}
+        </View>
       )}
-
       {renderTopPerformersComparison()}
-
-      {/* 4. Evidence (Stats) */}
       {renderDetailedTeamStats()}
     </View>
   );
@@ -988,7 +806,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           >
             <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerAvatar} />
             <View style={styles.playerNameContainer}>
-              <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
+              <Text style={styles.playerName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.82}>{player.name}</Text>
               <Text style={styles.playerPosition}>{player.position}</Text>
             </View>
           </TouchableOpacity>
@@ -996,19 +814,19 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       ))}
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal directionalLockEnabled>
               <View>
                 <View style={styles.columnHeader}>
                   <View style={styles.columnStatsLabels}>
-                    <Text style={styles.columnLabel}>场次</Text>
-                    <Text style={styles.columnLabel}>分钟</Text>
-                    <Text style={styles.columnLabel}>得分</Text>
-                    <Text style={styles.columnLabel}>篮板</Text>
-                    <Text style={styles.columnLabel}>助攻</Text>
-                    <Text style={styles.columnLabel}>抢断</Text>
-                    <Text style={styles.columnLabel}>盖帽</Text>
-                    <Text style={styles.columnLabel}>失误</Text>
-                    <Text style={styles.columnLabel}>犯规</Text>
+                    <Text style={labelStyle}>得分</Text>
+                    <Text style={labelStyle}>篮板</Text>
+                    <Text style={labelStyle}>助攻</Text>
+                    <Text style={labelStyle}>分钟</Text>
+                    <Text style={labelStyle}>场次</Text>
+                    <Text style={labelStyle}>抢断</Text>
+                    <Text style={labelStyle}>盖帽</Text>
+                    <Text style={labelStyle}>失误</Text>
+                    <Text style={labelStyle}>犯规</Text>
                     <Text style={styles.columnLabelWide}>助攻/失误</Text>
                   </View>
                 </View>
@@ -1016,15 +834,15 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
                 {roster.map((player: any) => (
                   <View key={`stats-${player.id}`} style={styles.playerRow}>
                     <View style={styles.playerStatsGrid}>
-                      <Text style={styles.statCell}>{player.gamesPlayed}</Text>
-                      <Text style={styles.statCell}>{player.avgMinutes}</Text>
-                      <Text style={[styles.statCell, styles.statCellBold]}>{player.avgPoints}</Text>
-                      <Text style={styles.statCell}>{player.avgRebounds}</Text>
-                      <Text style={styles.statCell}>{player.avgAssists}</Text>
-                      <Text style={styles.statCell}>{player.avgSteals}</Text>
-                      <Text style={styles.statCell}>{player.avgBlocks}</Text>
-                      <Text style={styles.statCell}>{player.avgTurnovers}</Text>
-                      <Text style={styles.statCell}>{player.avgFouls}</Text>
+                      <Text style={[valueStyle, styles.statCellBold]}>{player.avgPoints}</Text>
+                      <Text style={valueStyle}>{player.avgRebounds}</Text>
+                      <Text style={valueStyle}>{player.avgAssists}</Text>
+                      <Text style={valueStyle}>{player.avgMinutes}</Text>
+                      <Text style={valueStyle}>{player.gamesPlayed}</Text>
+                      <Text style={valueStyle}>{player.avgSteals}</Text>
+                      <Text style={valueStyle}>{player.avgBlocks}</Text>
+                      <Text style={valueStyle}>{player.avgTurnovers}</Text>
+                      <Text style={valueStyle}>{player.avgFouls}</Text>
                       <Text style={styles.statCellWide}>{player.assistTurnoverRatio}</Text>
                     </View>
                   </View>
@@ -1036,10 +854,10 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       );
     }
 
-    if (!boxscoreTeam || isScheduled) {
+    if (!boxscoreTeam) {
       return (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>比赛开始后将显示球员数据</Text>
+          <Text style={styles.emptyText}>球员数据更新中</Text>
         </View>
       );
     }
@@ -1048,11 +866,11 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       <View key={`name-${player.athleteId}`} style={[styles.playerRow, player.didNotPlay && { opacity: 0.5 }]}>
         <TouchableOpacity 
           style={styles.playerPinnedColumn}
-          onPress={() => navigateToPlayer(player.athleteId)}
+          onPress={() => player.didNotPlay ? router.push(`/player/${player.athleteId}`) : navigateToPlayer(player.athleteId)}
         >
           <PlayerPortrait id={player.athleteId} uri={player.headshot} style={styles.playerAvatar} />
           <View style={styles.playerNameContainer}>
-            <Text style={styles.playerName} numberOfLines={1}>{player.shortName}</Text>
+            <Text style={styles.playerName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.82}>{player.shortName}</Text>
             <Text style={styles.playerPosition}>{player.position}</Text>
           </View>
         </TouchableOpacity>
@@ -1068,19 +886,19 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             </View>
           ) : (
             <>
-              <Text style={styles.statCell}>{player.stats.minutes}</Text>
-              <Text style={[styles.statCell, styles.statCellBold]}>{player.stats.points}</Text>
+              <Text style={[valueStyle, styles.statCellBold]}>{player.stats.points}</Text>
+              <Text style={valueStyle}>{player.stats.rebounds}</Text>
+              <Text style={valueStyle}>{player.stats.assists}</Text>
+              <Text style={valueStyle}>{player.stats.minutes}</Text>
               <Text style={styles.statCellWide}>{player.stats.fieldGoals}</Text>
               <Text style={styles.statCellWide}>{player.stats.threePointers}</Text>
               <Text style={styles.statCellWide}>{player.stats.freeThrows}</Text>
-              <Text style={styles.statCell}>{player.stats.rebounds}</Text>
-              <Text style={styles.statCell}>{player.stats.assists}</Text>
-              <Text style={styles.statCell}>{player.stats.steals}</Text>
-              <Text style={styles.statCell}>{player.stats.blocks}</Text>
-              <Text style={styles.statCell}>{player.stats.turnovers}</Text>
-              <Text style={styles.statCell}>{player.stats.fouls}</Text>
+              <Text style={valueStyle}>{player.stats.steals}</Text>
+              <Text style={valueStyle}>{player.stats.blocks}</Text>
+              <Text style={valueStyle}>{player.stats.turnovers}</Text>
+              <Text style={valueStyle}>{player.stats.fouls}</Text>
               <Text style={[
-                styles.statCell,
+                valueStyle,
                 parseFloat(player.stats.plusMinus) > 0 ? { color: '#10b981' } :
                 parseFloat(player.stats.plusMinus) < 0 ? { color: '#ef4444' } : null
               ]}>
@@ -1154,9 +972,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
 
     return (
       <View style={styles.tabContent}>
-
-        {renderTeamTotals()}
-
         {/* Sync'd Grid Layout */}
         <View style={styles.gridContainer}>
           {/* Pinned Left Column */}
@@ -1180,22 +995,22 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
           </View>
 
           {/* Scrollable Right Stats */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView horizontal directionalLockEnabled>
             <View>
               <View style={styles.columnHeader}>
                 <View style={styles.columnStatsLabels}>
-                  <Text style={styles.columnLabel}>时间</Text>
-                  <Text style={styles.columnLabel}>得分</Text>
+                  <Text style={labelStyle}>得分</Text>
+                  <Text style={labelStyle}>篮板</Text>
+                  <Text style={labelStyle}>助攻</Text>
+                  <Text style={labelStyle}>时间</Text>
                   <Text style={styles.columnLabelWide}>投篮</Text>
                   <Text style={styles.columnLabelWide}>三分</Text>
                   <Text style={styles.columnLabelWide}>罚球</Text>
-                  <Text style={styles.columnLabel}>篮板</Text>
-                  <Text style={styles.columnLabel}>助攻</Text>
-                  <Text style={styles.columnLabel}>抢断</Text>
-                  <Text style={styles.columnLabel}>盖帽</Text>
-                  <Text style={styles.columnLabel}>失误</Text>
-                  <Text style={styles.columnLabel}>犯规</Text>
-                  <Text style={styles.columnLabel}>+/-</Text>
+                  <Text style={labelStyle}>抢断</Text>
+                  <Text style={labelStyle}>盖帽</Text>
+                  <Text style={labelStyle}>失误</Text>
+                  <Text style={labelStyle}>犯规</Text>
+                  <Text style={labelStyle}>+/-</Text>
                 </View>
               </View>
 
@@ -1214,129 +1029,50 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             </View>
           </ScrollView>
         </View>
+        {renderTeamTotals()}
       </View>
     );
   };
 
   return (
     <View style={styles.container}>
-      {/* Sticky header: score area shrinks; tabs stay visible; scroll padding tracks header height */}
-      <Animated.View style={[styles.header, { height: headerOuterHeight, paddingTop: insets.top, opacity: headerOpacity }]}>
-        <Animated.View style={[styles.headerMain, { height: headerMainHeight }]}>
-          <Animated.View
-            style={[
-              styles.collapsedHeaderRow,
-              { opacity: compactOpacity, transform: [{ translateY: compactTranslateY }] },
-            ]}
-          >
-            <TouchableOpacity onPress={handleBack} style={styles.headerIconButton}>
-              <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
-            </TouchableOpacity>
-            <View style={styles.compactScore}>
-              <View style={styles.compactScoreLine}>
-                <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.compactTitleLogo} />
-                <Text style={styles.compactScoreText} numberOfLines={1} adjustsFontSizeToFit>
-                  {awayTeam.nameZhCN || awayTeam.abbreviation} {scoreLabel} {homeTeam.nameZhCN || homeTeam.abbreviation}
-                </Text>
-                <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.compactTitleLogo} />
-              </View>
-              <View style={styles.compactStatusRow}>
-                <Text style={styles.compactStatus} numberOfLines={1}>
-                  {game.gameStatus === 2 ? liveClockLabel : gameStatusLabel}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.headerIconButton} />
-          </Animated.View>
-
-          <Animated.View
-            style={[
-              styles.expandedHeaderContent,
-              { opacity: expandedOpacity, transform: [{ translateY: expandedTranslateY }] },
-            ]}
-          >
-            <View style={styles.expandedTopRow}>
-              <TouchableOpacity onPress={handleBack} style={styles.expandedTopButton}>
-                <Ionicons name="chevron-back" size={28} color={COLORS.textMain} />
-              </TouchableOpacity>
-              <View style={styles.expandedMeta}>
-                {gameDateLabel ? (
-                  <Text style={styles.expandedDateText} numberOfLines={1}>{gameDateLabel}</Text>
-                ) : null}
-                <Text style={styles.expandedStatusText} numberOfLines={1}>{expandedStatusLabel}</Text>
-              </View>
-              <View style={styles.expandedTopButton} />
-            </View>
-            <View style={styles.scoreboard}>
-              <TouchableOpacity
-                style={styles.teamContainer}
-                onPress={() => router.push(`/team/${awayTeam.abbreviation}`)}
-              >
-                <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.logo} />
-                <Text style={styles.teamName}>{awayTeam.nameZhCN || awayTeam.name}</Text>
-              </TouchableOpacity>
-
-              <View style={styles.scoreContainer}>
-                <Text style={styles.mainScore} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-                  {scoreLabel}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                style={styles.teamContainer}
-                onPress={() => router.push(`/team/${homeTeam.abbreviation}`)}
-              >
-                <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.logo} />
-                <Text style={styles.teamName}>{homeTeam.nameZhCN || homeTeam.name}</Text>
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
-        </Animated.View>
-
-        <View style={styles.tabsContainer}>
-          <View style={styles.tabs}>
-            <TouchableOpacity onPress={() => handleTabChange('game')} style={styles.tab}>
-              <Text style={[styles.tabText, activeTab === 'game' && styles.tabTextActive]}>比赛</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => handleTabChange('away')} style={styles.tab}>
-              <Text style={[styles.tabText, activeTab === 'away' && styles.tabTextActive]}>{awayTeam.nameZhCN || awayTeam.abbreviation}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => handleTabChange('home')} style={styles.tab}>
-              <Text style={[styles.tabText, activeTab === 'home' && styles.tabTextActive]}>{homeTeam.nameZhCN || homeTeam.abbreviation}</Text>
-            </TouchableOpacity>
-          </View>
-          <Animated.View style={[styles.tabIndicator, { 
-            left: tabIndicatorPos.interpolate({
-              inputRange: [0, 1, 2],
-              outputRange: [0, width / 3, (width / 3) * 2]
-            }) 
-          }]} />
+      <DetailScreenHeader onBack={handleBack} paddingTop={insets.top} center={
+        <View style={styles.meta}>
+          {!!gameDateLabel && <Text style={styles.caption}>{gameDateLabel}</Text>}
+          {!!expandedStatusLabel && <Text style={[styles.caption, game.gameStatus === 2 && styles.live]}>{expandedStatusLabel}</Text>}
         </View>
-      </Animated.View>
-
-      <Animated.ScrollView
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
-        )}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: HEADER_EXPANDED_HEIGHT + insets.top + 12 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View style={{
-          opacity: tabContentAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] }),
-          transform: [{ translateX: tabContentAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 16] }) }]
-        }}>
-          {activeTab === 'game' ? renderGameTab() : renderTeamPlayerStats({
+      }>
+        <View style={styles.scoreboard}>
+          <TouchableOpacity style={styles.teamContainer} onPress={() => router.push(`/team/${awayTeam.abbreviation}`)}>
+            <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.logo} />
+            <Text style={styles.teamName}>{awayTeam.nameZhCN || awayTeam.name}</Text>
+          </TouchableOpacity>
+          <Text style={styles.mainScore} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{scoreLabel}</Text>
+          <TouchableOpacity style={styles.teamContainer} onPress={() => router.push(`/team/${homeTeam.abbreviation}`)}>
+            <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.logo} />
+            <Text style={styles.teamName}>{homeTeam.nameZhCN || homeTeam.name}</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.tabs}>
+          {(['game', 'away', 'home'] as const).map((key, i) => (
+            <TouchableOpacity key={key} onPress={() => handleTabChange(key)} accessibilityRole="tab"
+              accessibilityState={{ selected: key === activeTab }} style={[styles.tab, key === activeTab && styles.tabActive]}>
+              <Text style={[styles.tabText, key === activeTab && styles.tabTextActive]}>
+                {i === 0 ? '比赛' : teams[i-1].nameZhCN || teams[i-1].abbreviation}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </DetailScreenHeader>
+      <ScrollView key={activeTab} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}>
+        {activeTab === 'game' ? renderGameTab() : renderTeamPlayerStats({
             team: activeTab === 'away' ? awayTeam : homeTeam,
             boxscoreTeam: game.boxscore?.teams?.find(t => t.homeAway === activeTab),
             seasonStats: activeTab === 'away' ? teamStatsAway : teamStatsHome,
             isLoading: activeTab === 'away' ? isLoadingAway : isLoadingHome,
             isError: activeTab === 'away' ? isErrorAway : isErrorHome,
           })}
-        </Animated.View>
-        <View style={{ height: insets.bottom + 100 }} />
-      </Animated.ScrollView>
+      </ScrollView>
     </View>
   );
 }
@@ -1352,345 +1088,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.bg,
   },
-  // Header Styles
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 100,
-    backgroundColor: COLORS.header,
-    overflow: 'hidden',
-    flexDirection: 'column',
-  },
-  headerMain: {
-    width: '100%',
-    overflow: 'hidden',
-  },
-  navBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    height: 44,
-    zIndex: 110,
-  },
-  iconButton: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  collapsedHeaderRow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 3,
-    height: COMPACT_ROW_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  headerIconButton: {
-    width: 44,
-    height: COMPACT_ROW_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  compactScore: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  compactScoreLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  compactTitleLogo: {
-    width: 16,
-    height: 16,
-    resizeMode: 'contain',
-  },
-  compactScoreText: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  compactStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 1,
-  },
-  compactStatus: {
-    color: COLORS.textSecondary,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  expandedHeaderContent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 1,
-  },
-  expandedTopRow: {
-    height: EXPANDED_TOP_ROW,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-  },
-  expandedTopButton: {
-    width: 44,
-    height: EXPANDED_TOP_ROW,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  expandedMeta: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  expandedDateText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 2,
-  },
-  expandedStatusText: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  scoreboard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    height: SCOREBOARD_ROW,
-  },
-  teamContainer: {
-    alignItems: 'center',
-    width: 74,
-  },
-  logo: {
-    width: 50,
-    height: 38,
-    marginBottom: 1,
-    resizeMode: 'contain',
-  },
-  teamName: {
-    color: COLORS.textMain,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  scoreContainer: {
-    flex: 1,
-    alignItems: 'center',
-    minWidth: 0,
-    paddingHorizontal: 10,
-  },
-  mainScore: {
-    color: COLORS.textMain,
-    fontSize: 32,
-    fontWeight: '800',
-  },
-  gameStatusText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  liveInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
-  },
-  liveClockText: {
-    color: COLORS.accent,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  compactLiveInfo: {
-    color: COLORS.accent,
-    fontSize: 10,
-    fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  // Tabs
-  tabsContainer: {
-    height: HEADER_TABS_HEIGHT,
-    width: '100%',
-    backgroundColor: COLORS.header,
-  },
-  tabs: {
-    flexDirection: 'row',
-    flex: 1,
-  },
-  tab: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  tabText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  tabTextActive: {
-    color: COLORS.textMain,
-  },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    width: width / 3,
-    height: 2,
-    backgroundColor: COLORS.accent,
-  },
-  // Sections
-  tabContent: {
-    paddingHorizontal: 16,
-  },
-  section: {
-    marginBottom: 32,
-  },
-  sectionHeader: {
-    color: COLORS.textMain,
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 16,
-  },
-  highlightSection: {
-    marginBottom: 16,
-  },
-  aiSummaryCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 20,
-  },
-  aiHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 6,
-  },
-  aiTitle: {
-    color: COLORS.accent,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  aiText: {
-    color: '#e7e9ea',
-    fontSize: 16,
-    lineHeight: 26,
-  },
-  aiLoadingContainer: {
-    paddingVertical: 8,
-  },
-  aiLoadingText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    marginTop: 16,
-    fontStyle: 'italic',
-    textAlign: 'center',
-  },
-  mvpCompactCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: COLORS.divider,
-  },
-  mvpHeadshot: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: COLORS.header,
-    marginRight: 20,
-  },
-  initialsHero: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 20,
-  },
-  initialsHeroText: {
-    color: COLORS.textSecondary,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-
-  mvpInfo: {
-    flex: 1,
-  },
-  mvpName: {
-    color: COLORS.textSecondary,
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  gisHighlight: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    alignSelf: 'flex-start',
-    gap: 8,
-    marginBottom: 14,
-    backgroundColor: `${COLORS.accent}20`,
-    borderRadius: 10,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: `${COLORS.accent}40`,
-  },
-  gisValue: {
-    color: COLORS.accent,
-    fontSize: 26,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  gisTier: {
-    color: COLORS.textSecondary,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  mvpStatsRow: {
-    flexDirection: 'row',
-    gap: 20,
-  },
-  mvpStatBlock: {
-    alignItems: 'flex-start',
-  },
-  mvpStatValue: {
-    color: COLORS.textMain,
-    fontSize: 20,
-    fontWeight: '800',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  mvpStatLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  perfCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    paddingVertical: 12,
-  },
+  loading: { padding: 16, gap: 22 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  caption: { color: COLORS.muted, fontSize: 13, fontWeight: '500' },
+  live: { color: COLORS.live, fontWeight: '700' },
+  scoreboard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
+  teamContainer: { width: 80, alignItems: 'center', gap: 3 },
+  logo: { width: 36, height: 36, resizeMode: 'contain' },
+  teamName: { color: COLORS.textMain, fontSize: 14, fontWeight: '700' },
+  mainScore: { flex: 1, textAlign: 'center', color: COLORS.textMain, fontSize: 33, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  tabs: { flexDirection: 'row' },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabActive: { borderBottomColor: COLORS.accent },
+  tabText: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
+  tabTextActive: { color: COLORS.textMain, fontWeight: '700' },
+  tabContent: { paddingHorizontal: 16, paddingTop: 16 },
+  section: { marginBottom: 20, gap: 12 },
+  sectionHeader: { color: COLORS.textMain, fontSize: 18, fontWeight: '700' },
+  sectionControl: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.divider },
+  recap: { gap: 9, marginBottom: 12 },
+  recapHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  more: { fontSize: 14, color: COLORS.accent, fontWeight: '600' },
+  aiText: { color: COLORS.textMain, fontSize: 16, lineHeight: 25 },
+  standouts: { marginTop: 20, marginBottom: 4, gap: 4 },
+  standout: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.divider },
+  standoutFace: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.cardSecondary },
+  standoutLogo: { width: 21, height: 21, position: 'absolute', bottom: -1, right: -3, borderRadius: 11, borderWidth: 1, borderColor: COLORS.bg, backgroundColor: COLORS.bg },
+  standoutInfo: { flex: 1, gap: 5 },
+  standoutName: { color: COLORS.textMain, fontWeight: '700', fontSize: 16 },
+  standoutLine: { color: COLORS.muted, fontSize: 13, fontVariant: ['tabular-nums'] },
+  gisLabel: { flexDirection: 'row', gap: 3, alignItems: 'center' },
+  gisValue: { fontSize: 21, color: COLORS.accent, fontWeight: '800', fontVariant: ['tabular-nums'] },
   perfRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1733,9 +1162,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   detailedStatsCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 20,
+    paddingTop: 8,
   },
   statsGroup: {
     gap: 16,
@@ -1777,24 +1204,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flex: 1,
   },
-  statBarContainer: {
-    height: 2,
-    width: '100%',
-  },
-  statBarBg: {
-    height: '100%',
-    backgroundColor: '#2c2c2e',
-    borderRadius: 1,
-    overflow: 'hidden',
-  },
-  statBarFill: {
-    position: 'absolute',
-    height: '100%',
-  },
-  white: {
-    color: COLORS.textMain,
-    fontWeight: '700',
-  },
+  statBarContainer: { flexDirection: 'row', height: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: COLORS.divider },
+  statBarFill: { height: '100%' },
   emptyContainer: {
     padding: 60,
     alignItems: 'center',
@@ -1803,95 +1214,20 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 15,
   },
-  // Period Scores Styles
-  flow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  half: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.cardElevated },
-  halfLabel: { color: COLORS.muted, fontSize: 12, marginBottom: 4 },
-  periodScoresCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 14,
-  },
-  periodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  periodTeamInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 60,
-  },
-  periodDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 8,
-  },
-  periodTeamName: {
-    color: COLORS.textMain,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  periodValueBox: {
-    flex: 1,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  periodLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  periodScore: {
-    color: COLORS.textSecondary,
-    fontSize: 15,
-    fontWeight: '600',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
-  periodTotalScore: {
-    color: COLORS.textMain,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  periodDivider: {
-    height: 0.5,
-    backgroundColor: COLORS.divider,
-    marginVertical: 4,
-  },
-  // Pregame Info Styles
-  pregameInfoCard: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 24,
-    alignItems: 'center',
-  },
-  pregameTeam: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  pregameRecord: {
-    color: COLORS.textMain,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  pregameLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 4,
-    textTransform: 'uppercase',
-  },
-  pregameDivider: {
-    width: 1,
-    height: 30,
-    backgroundColor: COLORS.divider,
-  },
+  periodScores: { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider },
+  periodRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
+  periodTeamInfo: { width: 66 },
+  periodTeamName: { color: COLORS.textMain, fontSize: 15, fontWeight: '600' },
+  periodValueBox: { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  periodScore: { color: COLORS.muted, fontSize: 16, fontWeight: '600' },
+  periodWon: { color: COLORS.textMain, fontWeight: '800' },
+  marginRow: { marginTop: 5, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.divider },
+  marginCell: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  marginLogo: { width: 16, height: 16 },
+  marginText: { fontWeight: '600', fontSize: 13, color: COLORS.textMain, fontVariant: ['tabular-nums'] },
+  records: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 17,
+    marginBottom: 18, borderBottomColor: COLORS.divider, borderBottomWidth: StyleSheet.hairlineWidth },
+  record: { color: COLORS.textMain, fontSize: 17, fontWeight: '700' },
   // Series Styles
   seriesCard: {
     backgroundColor: COLORS.card,
@@ -1992,6 +1328,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   injuryPlayerName: {
+    flexShrink: 1,
     color: COLORS.textMain,
     fontSize: 15,
     fontWeight: '600',
@@ -2007,7 +1344,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   injuryComment: {
-    color: COLORS.textSecondary,
+    color: COLORS.muted,
+    lineHeight: 17,
     fontSize: 12,
   },
   // Team Player Stats Styles
@@ -2077,7 +1415,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   pinnedColumn: {
-    width: 160,
+    width: 142,
     backgroundColor: COLORS.bg,
     zIndex: 1,
   },
@@ -2092,7 +1430,7 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: '700',
-    paddingLeft: 12,
+    paddingLeft: 4,
   },
   columnStatsLabels: {
     flexDirection: 'row',
@@ -2103,7 +1441,6 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: '700',
-    width: 45,
     textAlign: 'center',
   },
   columnLabelWide: {
@@ -2114,6 +1451,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   groupSpacer: {
+    marginTop: 8,
     height: 24, // Matches playerGroupHeader height
     justifyContent: 'center',
   },
@@ -2126,11 +1464,12 @@ const styles = StyleSheet.create({
     height: 56,
   },
   playerPinnedColumn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    width: 160,
+    width: 142,
     backgroundColor: COLORS.bg,
-    paddingLeft: 12,
+    paddingRight: 4,
   },
   playerAvatar: {
     width: 32,
@@ -2144,7 +1483,8 @@ const styles = StyleSheet.create({
   },
   playerName: {
     color: COLORS.textMain,
-    fontSize: 13,
+    fontSize: 12,
+    lineHeight: 15,
     fontWeight: '600',
   },
   playerPosition: {
@@ -2160,7 +1500,6 @@ const styles = StyleSheet.create({
     color: COLORS.textMain,
     fontSize: 13,
     fontWeight: '500',
-    width: 45,
     textAlign: 'center',
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },

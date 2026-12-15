@@ -7,14 +7,12 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  useWindowDimensions,
   FlatList,
 } from 'react-native';
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { fetchTranslatedNews } from '../../src/services/api';
+import { fetchTranslatedNews, RateLimitError } from '../../src/services/api';
 import { COLORS } from '../../src/constants/theme';
-import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { ErrorState } from '../../src/components/ErrorState';
 import { DetailScreenHeader } from '../../src/components/DetailScreenHeader';
 import { goBackOrReplace } from '../../src/utils/navigation';
@@ -52,10 +50,8 @@ interface TranslatedNewsResponse {
 }
 
 export default function NewsScreen() {
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const imageWidth = width - 32;
 
   const {
     data,
@@ -81,10 +77,7 @@ export default function NewsScreen() {
       return pagination?.hasMore && typeof next === 'number' ? next : undefined;
     },
     initialPageParam: 1,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    refetchOnMount: false,
+    staleTime: 90000,
   });
 
   const allArticles = useMemo(() => {
@@ -102,54 +95,17 @@ export default function NewsScreen() {
     await refetch();
   };
 
-  const renderNewsArticle = ({ item: article, index }: { item: NewsArticle; index: number }) => {
-    const avatarLetter = article.author?.charAt(0) || '?';
-
-    return (
-      <AnimatedSection index={index % 20} visible={true}>
-        <TouchableOpacity
-          style={styles.newsCard}
-          activeOpacity={0.7}
-          onPress={() => router.push(`/news/${article.id}`)}
-        >
-          <View style={styles.authorRow}>
-            {article.authorAvatar ? (
-              <Image source={{ uri: article.authorAvatar }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Text style={styles.avatarLetter}>{avatarLetter}</Text>
-              </View>
-            )}
-            {article.author && <Text style={styles.authorName}>{article.author}</Text>}
-            {article.publishedTime && (
-              <Text style={styles.publishedTime}> · {article.publishedTime}</Text>
-            )}
-          </View>
-
-          {article.images && article.images.length > 0 && (
-            <View style={styles.mediaContainer}>
-              {article.images.map((imageUrl, idx) => (
-                <View key={idx} style={styles.mediaWrapper}>
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={[styles.mediaImage, { width: imageWidth - 32, maxHeight: 400 }]}
-                    resizeMode="cover"
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={[styles.articleContent, { padding: 12 }]}>
-            {article.title && <Text style={styles.articleTitle}>{article.title}</Text>}
-            <Text style={styles.articleText} numberOfLines={3} ellipsizeMode="tail">
-              {article.content}
-            </Text>
-          </View>
-        </TouchableOpacity>
-      </AnimatedSection>
-    );
-  };
+  const renderNewsArticle = ({ item }: { item: NewsArticle }) => (
+    <TouchableOpacity style={styles.newsCard} activeOpacity={0.7} onPress={() => router.push(`/news/${item.id}`)}>
+      <View style={styles.authorRow}>
+        <Text style={styles.publishedTime}>{item.publishedTime}</Text>
+        <Text style={styles.authorName} numberOfLines={1}>{item.author}</Text>
+      </View>
+      {!!item.title && <Text style={styles.articleTitle}>{item.title}</Text>}
+      {!!item.images?.[0] && <Image source={{ uri: item.images[0] }} style={styles.mediaImage} resizeMode="cover" />}
+      {!!item.content && item.content !== item.title && <Text style={styles.articleText} numberOfLines={2}>{item.content}</Text>}
+    </TouchableOpacity>
+  );
 
   if (isLoading && !data) {
     return (
@@ -164,12 +120,13 @@ export default function NewsScreen() {
     );
   }
 
-  if (error && !isRefetching) {
+  if (error && !data) {
     return (
-      <ErrorState
-        message={error instanceof Error ? error.message : '无法获取新闻'}
-        onRetry={refetch}
-      />
+      <View style={styles.container}>
+        <DetailScreenHeader paddingTop={insets.top} onBack={() => goBackOrReplace(router, '/')}
+          center={<Text style={styles.navTitle}>NBA 新闻</Text>} />
+        <ErrorState message={error instanceof RateLimitError ? error.message : "无法获取新闻"} onRetry={refetch} />
+      </View>
     );
   }
 
@@ -230,57 +187,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
     paddingBottom: 32,
   },
   newsCard: {
-    backgroundColor: COLORS.cardSecondary,
-    borderRadius: 12,
-    marginBottom: 10,
-    overflow: 'hidden',
+    paddingVertical: 16,
+    gap: 7,
+    borderBottomColor: COLORS.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  authorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    paddingBottom: 0,
-  },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    marginRight: 8,
-  },
-  avatarPlaceholder: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  avatarLetter: {
-    color: COLORS.textMain,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  authorName: {
-    color: COLORS.textMain,
-    fontSize: 14,
-    fontWeight: '600',
-    marginRight: 6,
-  },
-  publishedTime: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-  },
-  mediaContainer: {
-    marginBottom: 8,
-  },
-  mediaWrapper: {
-    backgroundColor: '#1c1c1e',
-  },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  publishedTime: { color: COLORS.accent, fontSize: 12, fontWeight: '600' },
+  authorName: { flex: 1, color: COLORS.muted, fontSize: 12, fontWeight: '500' },
   mediaImage: {
     height: 180,
     width: '100%',
@@ -330,18 +247,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 15,
   },
-  articleContent: {
-    padding: 12,
-  },
   articleTitle: {
-    fontSize: 15,
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '700',
     color: COLORS.textMain,
-    marginBottom: 4,
   },
   articleText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
+    fontSize: 14,
+    color: COLORS.muted,
+    lineHeight: 21,
   },
 });

@@ -1,4 +1,4 @@
-import { useAnimatedValue } from '../../src/utils/useAnimatedValue';
+import { ProfileTabs } from '../../src/components/ProfileForm';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -11,22 +11,16 @@ import {
   RefreshControl, 
   TouchableOpacity, 
   Image, 
-  Animated,
-  Dimensions,
   Platform
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { fetchStandings } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
-import { COLORS, MOTION } from '../../src/constants/theme';
+import { COLORS } from '../../src/constants/theme';
 import { CURRENT_SEASON_DISPLAY } from '../../src/constants/season';
-import { AnimatedSection } from '../../src/components/AnimatedSection';
 import { Skeleton } from '../../src/components/Skeleton';
 import { ErrorState } from '../../src/components/ErrorState';
 import { FavoriteButton } from '../../src/components/Favorite';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
-
-const { width } = Dimensions.get('window');
 
 interface Team {
   id: string;
@@ -69,28 +63,12 @@ export default function TeamsScreen() {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedConference, setSelectedConference] = useState<'East' | 'West'>('East');
-  const tabIndicatorPos = useAnimatedValue(0);
   
   const { data, isLoading, error, refetch, isRefetching } = useQuery({
     queryKey: ['standings'],
     queryFn: () => fetchStandings(),
+    staleTime: 60000,
   });
-
-  const isDataLoaded = !isLoading && !!data;
-
-  const handleConferenceChange = (conf: 'East' | 'West') => {
-    if (conf === selectedConference) return;
-    
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.timing(tabIndicatorPos, {
-      toValue: conf === 'East' ? 0 : 1,
-      duration: MOTION.Fast,
-      easing: MOTION.AppleEasing,
-      useNativeDriver: false,
-    }).start(() => {
-      setSelectedConference(conf);
-    });
-  };
 
   const standings: StandingsData | null = data || null;
   const eastTeams = standings?.conferences?.East?.teams || [];
@@ -98,27 +76,20 @@ export default function TeamsScreen() {
   const currentTeams = selectedConference === 'East' ? eastTeams : westTeams;
 
   const renderTeam = (team: Team, index: number) => {
-    const isPlayoffTeam = team.playoffSeed <= 8;
     const logoSource = getTeamImage(team.abbreviation);
     const streakDisplay = team.streakType || '';
+    const streak = /^(W|L)(\d+)$/.exec(streakDisplay);
+    const result = streak?.[1] === 'W' ? '胜' : '负';
     const rankNumber = team.playoffSeed || index + 1;
     
     return (
-      <AnimatedSection key={team.id} index={index} visible={isDataLoaded}>
-        <View style={styles.teamCard}>
+      <View key={team.id} style={styles.teamCard}>
         <TouchableOpacity
           style={styles.teamTarget}
           activeOpacity={0.7}
           onPress={() => router.push(`/team/${team.abbreviation}`)}
         >
-          <View style={styles.rankSide}>
-            <View style={[styles.rankBadge, isPlayoffTeam && styles.playoffBadge]}>
-              <Text style={[styles.rankText, isPlayoffTeam && styles.playoffRankText]}>
-                {rankNumber}
-              </Text>
-            </View>
-          </View>
-
+          <Text style={styles.rankText}>{rankNumber}</Text>
           <Image source={logoSource} style={styles.teamLogo} resizeMode="contain" />
 
           <View style={styles.teamInfo}>
@@ -137,7 +108,7 @@ export default function TeamsScreen() {
                 <Text style={styles.statValue}>{team.gamesBehindDisplay}</Text>
               </View>
             )}
-            {streakDisplay && (
+            {streak && (
               <View style={styles.statBox}>
                 <Text style={styles.statLabel}>近况</Text>
                 <Text style={[
@@ -145,15 +116,14 @@ export default function TeamsScreen() {
                   streakDisplay.startsWith('W') && styles.winStreak,
                   streakDisplay.startsWith('L') && styles.lossStreak
                 ]}>
-                  {streakDisplay.startsWith('W') ? streakDisplay.slice(1) + '连胜' : streakDisplay.slice(1) + '连败'}
+                  {streak[2] === '1' ? '上场' + result : streak[2] + '连' + result}
                 </Text>
               </View>
             )}
           </View>
         </TouchableOpacity>
         <FavoriteButton kind="team" id={team.abbreviation} name={team.nameZhCN || team.abbreviation} />
-        </View>
-      </AnimatedSection>
+      </View>
     );
   };
 
@@ -180,7 +150,7 @@ export default function TeamsScreen() {
     );
   }
 
-  if (error && !isRefetching) {
+  if (error && !data && !isRefetching) {
     return (
       <ErrorState 
         message={error instanceof Error ? error.message : '无法获取联盟排名'} 
@@ -197,31 +167,8 @@ export default function TeamsScreen() {
         insetsTop={insets.top}
       />
 
-      {/* Tabs */}
-      <View style={styles.tabWrapper}>
-        <View style={styles.tabs}>
-          <TouchableOpacity
-            style={styles.tab}
-            onPress={() => handleConferenceChange('East')}
-          >
-            <Text style={[styles.tabText, selectedConference === 'East' && styles.tabTextActive]}>东部联盟</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.tab}
-            onPress={() => handleConferenceChange('West')}
-          >
-            <Text style={[styles.tabText, selectedConference === 'West' && styles.tabTextActive]}>西部联盟</Text>
-          </TouchableOpacity>
-        </View>
-        <Animated.View style={[styles.tabIndicator, { 
-          left: tabIndicatorPos.interpolate({
-            inputRange: [0, 1],
-            outputRange: [16, width / 2 + 8]
-          }) 
-        }]} />
-      </View>
-
-      <ScrollView
+      <ProfileTabs tabs={{ East: '东部联盟', West: '西部联盟' }} selected={selectedConference} onChange={setSelectedConference} />
+      <ScrollView key={selectedConference}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -237,9 +184,7 @@ export default function TeamsScreen() {
         }
       >
         {currentTeams.length > 0 ? (
-          <View style={styles.teamsList}>
-            {currentTeams.map((team, index) => renderTeam(team, index))}
-          </View>
+          currentTeams.map(renderTeam)
         ) : (
           <View style={styles.center}>
             <Text style={styles.emptyText}>暂无排名数据</Text>
@@ -261,77 +206,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  tabWrapper: {
-    backgroundColor: COLORS.header,
-    borderBottomWidth: 0.5,
-    borderBottomColor: COLORS.divider,
-  },
-  tabs: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  tabText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  tabTextActive: {
-    color: COLORS.textMain,
-  },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    width: width / 2 - 24,
-    height: 3,
-    backgroundColor: COLORS.accent,
-    borderRadius: 2,
-  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
-  },
-  teamsList: {
-    gap: 8,
+    paddingHorizontal: 16,
   },
   teamTarget: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   teamCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    paddingLeft: 8,
+    borderBottomColor: COLORS.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 4,
     minHeight: 62,
   },
-  rankSide: {
-    width: 32,
-    alignItems: 'center',
-  },
-  rankBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#ffffff08',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  playoffBadge: {
-    backgroundColor: COLORS.accent,
-  },
   rankText: {
-    fontSize: 12,
-    fontWeight: '800',
+    width: 22,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
     color: COLORS.textSecondary,
-  },
-  playoffRankText: {
-    color: COLORS.textMain,
+    fontSize: 14,
+    fontWeight: '700',
   },
   teamLogo: {
     width: 32,

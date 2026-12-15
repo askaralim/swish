@@ -18,12 +18,14 @@ export default function TabLayout() {
           backgroundColor: '#000000',
           borderTopColor: '#2f3336',
           borderTopWidth: 1,
-          paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 8),
-          height: 60 + Math.max(insets.bottom, 0),
+          paddingTop: 2,
+          paddingBottom: Math.max(insets.bottom, 2),
+          height: 60 + insets.bottom,
         },
         tabBarLabelStyle: {
           fontSize: 12,
+          lineHeight: 16,
+          flexShrink: 0,
           fontWeight: '500',
         },
       }}

@@ -20,6 +20,8 @@ import { fetchGameDetail } from '@/src/services/api';
 import { COLORS } from '@/src/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSavedCards } from '@/src/components/SavedCards';
+import { ErrorState } from '@/src/components/ErrorState';
 import { Skeleton } from '@/src/components/Skeleton';
 import {
   ShareablePlayerPerformanceCard,
@@ -30,13 +32,13 @@ import { usePostHog } from 'posthog-react-native';
 import { goBackOrReplace } from '@/src/utils/navigation';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width - 40;
+const CARD_WIDTH = Math.min(width - 32, 440);
 
 function findPlayerStats(game: Awaited<ReturnType<typeof fetchGameDetail>>, playerId: string) {
   if (!game?.boxscore?.teams) return null;
 
   for (const team of game.boxscore.teams) {
-    const athlete = [...team.starters, ...team.bench].find((a) => a.athleteId === playerId);
+    const athlete = [...team.starters, ...team.bench].find((a) => String(a.athleteId) === playerId && !a.didNotPlay);
     if (!athlete) continue;
     return {
       ...athlete,
@@ -56,23 +58,27 @@ export default function PlayerGamePerformanceScreen() {
   const insets = useSafeAreaInsets();
   const posthog = usePostHog();
   const shareableRef = useRef<ShareablePlayerPerformanceCardHandle>(null);
+  const [portrait, setPortrait] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveProgress, setSaveProgress] = useState(0);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
 
-  const { data: game, isLoading } = useQuery({
+  const { cards, toggle } = useSavedCards();
+  const saved = cards.data?.find(c => c.gameId === id && c.player.athleteId === playerId);
+  const { data: game, isLoading, isError, refetch } = useQuery({
     queryKey: ['gameDetail', id],
     queryFn: () => fetchGameDetail(id),
+    refetchInterval: query => query.state.data?.gameStatus === 2 ? 30000 : false,
     staleTime: query => query.state.data?.gameStatus === 3 ? 300000 : 0,
   });
 
   const playerStats = useMemo(() => findPlayerStats(game, playerId), [game, playerId]);
 
   const cardData: PlayerPerformanceCardData | null = useMemo(() => {
-    if (!playerStats) return null;
+    if (!playerStats) return saved?.player ?? null;
     return {
-      athleteId: playerStats.athleteId,
+      athleteId: playerId,
       name: playerStats.name,
       headshot: playerStats.headshot,
       position: playerStats.position,
@@ -84,6 +90,8 @@ export default function PlayerGamePerformanceScreen() {
         minutes: playerStats.stats.minutes,
         points: playerStats.stats.points,
         rebounds: playerStats.stats.rebounds,
+        offensiveRebounds: playerStats.stats.offensiveRebounds,
+        defensiveRebounds: playerStats.stats.defensiveRebounds,
         assists: playerStats.stats.assists,
         steals: playerStats.stats.steals,
         blocks: playerStats.stats.blocks,
@@ -95,14 +103,14 @@ export default function PlayerGamePerformanceScreen() {
         fouls: playerStats.stats.fouls,
       },
     };
-  }, [playerStats]);
+  }, [playerStats, playerId, saved]);
 
   const gameStatusLabel = useMemo(() => {
-    if (!game) return '';
+    if (!game) return saved?.status ?? '';
     if (game.gameStatus === 3) return [game.gameEtFormatted?.date, game.homeTeam?.periods?.length > 4 ? '加时完场' : '已结束'].filter(Boolean).join(' · ');
     if (game.gameStatus === 2) return '直播中';
     return game.gameStatusText?.toUpperCase() ?? '';
-  }, [game]);
+  }, [game, saved]);
 
   useEffect(() => {
     if (playerStats) {
@@ -114,7 +122,7 @@ export default function PlayerGamePerformanceScreen() {
         gis: playerStats.gis ?? null,
       });
     }
-  }, [playerStats]);
+  }, [id, playerId, playerStats, posthog]);
 
   const handleDownloadPress = async () => {
     posthog.capture('performance_card_captured', {
@@ -124,24 +132,18 @@ export default function PlayerGamePerformanceScreen() {
     });
     try {
       setIsSaving(true);
-      setSaveProgress(0.2);
+      await new Promise(resolve => requestAnimationFrame(resolve));
       const uri = await shareableRef.current?.capture();
       if (uri) {
         setPreviewUri(uri);
-        setSaveProgress(1.0);
-        setTimeout(() => {
-          setIsSaving(false);
-          setShowPreview(true);
-          setSaveProgress(0);
-        }, 400);
+        setShowPreview(true);
       } else {
-        setIsSaving(false);
-        setSaveProgress(0);
         Alert.alert('生成失败', '无法生成预览图，请稍后再试');
       }
     } catch (error) {
       console.error('Capture failed', error);
       Alert.alert('生成失败', '无法生成预览图，请稍后再试');
+    } finally {
       setIsSaving(false);
     }
   };
@@ -149,9 +151,17 @@ export default function PlayerGamePerformanceScreen() {
   const confirmSave = async () => {
     if (!previewUri) return;
     try {
-      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (Platform.OS === 'web') {
+        const link = document.createElement('a');
+        link.download = 'Swish-' + playerId + '-' + id + '.png';
+        link.href = previewUri;
+        link.click();
+        setShowPreview(false);
+        return;
+      }
+      const { status } = await MediaLibrary.requestPermissionsAsync(Platform.OS === 'ios');
       if (status !== 'granted') {
-        Alert.alert('权限不足', '我们需要访问您的相册以保存图片');
+        Alert.alert('权限不足', '请允许将图片保存到相册');
         return;
       }
       await MediaLibrary.Asset.create(previewUri);
@@ -184,7 +194,7 @@ export default function PlayerGamePerformanceScreen() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading && !saved) {
     return (
       <View style={styles.container}>
         <View style={{ backgroundColor: COLORS.bg, paddingTop: insets.top }}>
@@ -235,10 +245,13 @@ export default function PlayerGamePerformanceScreen() {
     );
   }
 
-  if (!playerStats || !cardData) {
+  if (!cardData) {
     return (
-      <View style={[styles.container, styles.center]}>
-        <Text style={{ color: COLORS.textSecondary }}>未找到该球员在此场比赛的数据</Text>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <TouchableOpacity accessibilityLabel="返回" onPress={() => goBackOrReplace(router, `/game/${id}`)} style={styles.navButton}>
+          <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
+        </TouchableOpacity>
+        <ErrorState message={isError ? '表现卡加载失败' : '暂无本场出场数据'} onRetry={() => refetch()} />
       </View>
     );
   }
@@ -251,11 +264,16 @@ export default function PlayerGamePerformanceScreen() {
             <Ionicons name="chevron-back" size={24} color={COLORS.textMain} />
           </TouchableOpacity>
           <Text style={styles.navTitle}>表现卡</Text>
-          <TouchableOpacity onPress={handleDownloadPress} style={styles.navButton} disabled={isSaving}>
-            {isSaving ? (
+          <TouchableOpacity accessibilityLabel={portrait === 'failed' ? '重试加载头像' : '生成分享图'}
+            onPress={portrait === 'failed' ? () => {
+              setPortrait('loading');
+              setAttempt(n => n + 1);
+            } : handleDownloadPress}
+            style={styles.navButton} disabled={isSaving || portrait === 'loading'}>
+            {isSaving || portrait === 'loading' ? (
               <ActivityIndicator size="small" color={COLORS.accent} />
             ) : (
-              <Ionicons name="download-outline" size={22} color={COLORS.accent} />
+              <Ionicons name={portrait === 'failed' ? 'refresh' : 'download-outline'} size={22} color={COLORS.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -263,19 +281,25 @@ export default function PlayerGamePerformanceScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <ShareablePlayerPerformanceCard
+          key={attempt}
           ref={shareableRef}
+          onPortraitReady={success => setPortrait(success ? 'ready' : 'failed')}
           cardWidth={CARD_WIDTH}
           player={cardData}
           gameStatusLabel={gameStatusLabel}
         />
 
-        <TouchableOpacity
-          style={styles.detailLink}
-          onPress={() => router.push(`/player/${playerId}`)}
-        >
-          <Text style={styles.detailLinkText}>查看球员详情</Text>
-          <Ionicons name="arrow-forward" size={16} color={COLORS.accent} />
-        </TouchableOpacity>
+        <View style={styles.actions}>
+          {(game?.gameStatus === 3 || saved) && <TouchableOpacity style={styles.detailLink}
+            disabled={!cards.data} onPress={() => toggle({ gameId: id, player: cardData, status: gameStatusLabel })}>
+            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={COLORS.accent} />
+            <Text style={styles.detailLinkText}>{saved ? '已收藏' : '收藏'}</Text>
+          </TouchableOpacity>}
+          <TouchableOpacity style={styles.detailLink} onPress={() => router.push(`/player/${playerId}`)}>
+            <Text style={styles.detailLinkText}>球员详情</Text>
+            <Ionicons name="arrow-forward" size={16} color={COLORS.accent} />
+          </TouchableOpacity>
+        </View>
       </ScrollView>
 
       {isSaving && (
@@ -283,9 +307,6 @@ export default function PlayerGamePerformanceScreen() {
           <View style={styles.saveModal}>
             <ActivityIndicator size="large" color={COLORS.accent} />
             <Text style={styles.saveText}>正在生成预览...</Text>
-            <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${saveProgress * 100}%` }]} />
-            </View>
           </View>
         </View>
       )}
@@ -315,14 +336,14 @@ export default function PlayerGamePerformanceScreen() {
             <TouchableOpacity style={styles.footerBtnGhost} onPress={() => setShowPreview(false)}>
               <Text style={styles.footerBtnGhostText}>取消</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.footerBtnShare} onPress={handleSharePreview}>
+            {Platform.OS !== 'web' && <TouchableOpacity style={styles.footerBtnShare} onPress={handleSharePreview}>
               <Ionicons name="share-outline" size={20} color={COLORS.textMain} />
               <Text style={styles.footerBtnShareText}>分享</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
             <TouchableOpacity style={styles.footerBtnPrimary} onPress={confirmSave}>
               <Ionicons name="download-outline" size={18} color="#000" style={{ marginRight: 6 }} />
               <Text style={styles.footerBtnPrimaryText} numberOfLines={1}>
-                保存到相册
+                {Platform.OS === 'web' ? '下载图片' : '保存到相册'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -363,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scrollContent: {
-    padding: 20,
+    padding: 14,
     alignItems: 'center',
   },
   cardSkeleton: {
@@ -409,10 +430,10 @@ const styles = StyleSheet.create({
   shootingItem: {
     flex: 1,
   },
+  actions: { flexDirection: 'row', gap: 16, marginTop: 8 },
   detailLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 24,
     gap: 6,
     padding: 12,
   },
@@ -441,17 +462,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 20,
     marginBottom: 16,
-  },
-  progressBarBg: {
-    width: '100%',
-    height: 4,
-    backgroundColor: '#2C2C2E',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: COLORS.accent,
   },
   previewContainer: {
     flex: 1,

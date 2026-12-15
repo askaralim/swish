@@ -35,29 +35,32 @@ function useDay() {
   }, []);
   const day = new Date(today);
   day.setDate(day.getDate() + offset);
-  const date = formatDateForAPI(day);
-  const selection = { day, date, today, offset, setOffset, setToday };
+  const selection = { day, today, offset, setOffset, setToday };
+  const data = useDayData(day, usePathname() === '/', offset === 0);
+  return { ...selection, ...data };
+}
 
-  const pathname = usePathname();
-  const needsGames = ['/', '/about', '/players'].includes(pathname);
+export function useDayData(day: Date, needsGames: boolean, current = true) {
+  const date = formatDateForAPI(day);
   const schedule = useQuery<{ games: Game[] }>({
     queryKey: ['games', date, 'all'],
     queryFn: () => fetchGames(day),
     enabled: needsGames,
     staleTime: 15000,
-    refetchInterval: query => query.state.data?.games?.some(g => g.gameStatus === 2) ? 60000 : offset === 0 ? 120000 : false,
+    refetchInterval: query => query.state.data?.games?.some(g => g.gameStatus === 2) ? 30000 : current ? 120000 : false,
   });
   const games = schedule.data?.games || [];
   const hasFinal = games.some(g => g.gameStatus === 3);
   const ranking = useQuery<{ performers?: Star[] }>({
-    queryKey: ['todayTopPerformers', date, 'all'],
+    // Refetch on the last final even when live polling just stopped.
+    queryKey: ['todayTopPerformers', date, 'all', games.filter(g => g.gameStatus === 3).map(g => g.gameId).sort()],
     queryFn: ({ signal }) => apiGet('/api/v1/nba/todayTopPerformers', { date, scope: 'all', insight: 'false' }, false, signal),
     enabled: needsGames && (hasFinal || games.some(g => g.gameStatus === 2)),
     staleTime: 15000,
     refetchInterval: games.some(g => g.gameStatus === 2 || g.gameStatus === 1) ? 60000 : false,
   });
   const performers = (ranking.data?.performers || []).filter(p => p.stats && p.gis != null);
-  return { ...selection, games, schedule, ranking, hasFinal, performers };
+  return { date, games, schedule, ranking, hasFinal, performers };
 }
 
 export function DayProvider({ children }: { children: ReactNode }) {
@@ -69,12 +72,12 @@ export function useMatchDay() {
   return useContext(DayContext)!;
 }
 
-export function DayPicker({ onChange, pastOnly }: { pastOnly?: boolean; onChange?: (offset: number) => void }) {
+export function DayPicker({ onChange }: { onChange?: (offset: number) => void }) {
   const { today, offset, setOffset } = useMatchDay();
   const changeDay = onChange ?? setOffset;
   return (
     <View style={s.days}>
-        {(pastOnly ? [-2,-1,0] : [-2,-1,0,1,2]).map(n => {
+        {[-2,-1,0,1,2].map(n => {
           const d = new Date(today);
           d.setDate(d.getDate()+n);
           return <TouchableOpacity key={n} onPress={() => changeDay(n)} style={[s.day, offset === n && s.currentDay]}>

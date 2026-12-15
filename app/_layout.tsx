@@ -1,8 +1,9 @@
+import { RateLimitError } from '../src/services/api';
 import { Sentry } from '../src/services/sentry';
 import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import { Stack, useRouter, usePathname, useGlobalSearchParams } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { AppState, Platform, AppStateStatus } from 'react-native';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { AppState, Platform, AppStateStatus, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import {
   syncPushRegistrationFromPreference,
@@ -14,12 +15,7 @@ import { posthog } from '../src/config/posthog';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failureCount, error: Error) => {
-        if (error?.message?.includes('Too many requests')) {
-          return failureCount < 3;
-        }
-        return failureCount < 2;
-      },
+      retry: (failureCount, error) => !(error instanceof RateLimitError) && failureCount < 2,
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 60000),
       staleTime: 5000,
       refetchOnWindowFocus: true,
@@ -39,6 +35,13 @@ onlineManager.setEventListener((setOnline) => {
     setOnline(!!state.isConnected);
   });
 });
+
+// The initial route depends on local time, screen dimensions and on-device state.
+const subscribe = () => () => {};
+function WebLayout() {
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  return mounted ? <RootLayout /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
+}
 
 function RootLayout() {
   const router = useRouter();
@@ -123,4 +126,4 @@ function RootLayout() {
   );
 }
 
-export default Sentry.wrap(RootLayout);
+export default Sentry.wrap(Platform.OS === 'web' ? WebLayout : RootLayout);

@@ -1,573 +1,239 @@
-import { PlayerPortrait } from '@/src/components/PlayerPortrait';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
-import { fetchPlayerDetails, fetchPlayerCurrentStats } from '../../../src/services/api';
-import { COLORS } from '../../../src/constants/theme';
-import { Skeleton } from '../../../src/components/Skeleton';
-import { ErrorState } from '../../../src/components/ErrorState';
-import { getTeamImage } from '../../../src/utils/teamImages';
-import { DetailScreenHeader } from '../../../src/components/DetailScreenHeader';
-import { PlayerPickerModal } from '../../../src/components/PlayerPickerModal';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { usePostHog } from 'posthog-react-native';
-import { goBackOrReplace } from '../../../src/utils/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DetailScreenHeader } from '@/src/components/DetailScreenHeader';
+import { ErrorState } from '@/src/components/ErrorState';
+import { PlayerPickerModal } from '@/src/components/PlayerPickerModal';
+import { PlayerPortrait } from '@/src/components/PlayerPortrait';
+import { Skeleton } from '@/src/components/Skeleton';
+import { COLORS } from '@/src/constants/theme';
+import { fetchPlayerCurrentStats, fetchPlayerDetails, RateLimitError } from '@/src/services/api';
+import { goBackOrReplace } from '@/src/utils/navigation';
+import { getTeamImage } from '@/src/utils/teamImages';
 
-interface PlayerData {
-  id: string;
+type Player = {
   name: string;
-  firstName: string;
-  lastName: string;
-  jersey: string;
-  position: string;
-  teamAbbreviation: string;
-  teamName: string;
-  teamNameZhCN: string;
-  headshot: string;
-  height: string;
-  weight: string;
-  country: string;
-  dateOfBirth: string;
-  age: number;
-  experience: string;
-  draft: string;
-  college: string;
-  stats: {
-    points: number;
-    rebounds: number;
-    assists: number;
-    steals: number;
-    blocks: number;
-    fieldGoalPct: number;
-    threePointPct: number;
-    freeThrowPct: number;
-    gamesPlayed: number;
+  jersey?: string;
+  photo?: string;
+  team?: { abbreviation: string; nameZhCN?: string };
+};
+type Stats = Record<string, string | number | undefined>;
+type Metric = {
+  key: string;
+  label: string;
+  shots?: string;
+  lower?: boolean;
+  neutral?: boolean;
+};
+
+const core: Metric[] = [
+  { key: 'avgPoints', label: '得分' },
+  { key: 'avgRebounds', label: '篮板' },
+  { key: 'avgAssists', label: '助攻' },
+];
+const shooting: Metric[] = [
+  { key: 'fieldGoalPct', label: '投篮', shots: 'avgFieldGoalsMade-avgFieldGoalsAttempted' },
+  { key: 'threePointFieldGoalPct', label: '三分', shots: 'avgThreePointFieldGoalsMade-avgThreePointFieldGoalsAttempted' },
+  { key: 'freeThrowPct', label: '罚球', shots: 'avgFreeThrowsMade-avgFreeThrowsAttempted' },
+];
+const other: Metric[] = [
+  { key: 'avgSteals', label: '抢断' },
+  { key: 'avgBlocks', label: '盖帽' },
+  { key: 'avgOffensiveRebounds', label: '前场篮板' },
+  { key: 'avgDefensiveRebounds', label: '后场篮板' },
+  { key: 'avgTurnovers', label: '失误', lower: true },
+  { key: 'avgFouls', label: '犯规', lower: true },
+];
+const usage: Metric[] = [
+  { key: 'gamesPlayed', label: '出场次数', neutral: true },
+  { key: 'gamesStarted', label: '首发次数', neutral: true },
+  { key: 'avgMinutes', label: '场均分钟', neutral: true },
+];
+
+function useComparedPlayer(id: string) {
+  const info = useQuery<Player>({
+    queryKey: ['playerDetails', id],
+    queryFn: () => fetchPlayerDetails(id),
+    enabled: !!id,
+    staleTime: 300000,
+  });
+  const season = useQuery<{ season: string; stats: Stats }>({
+    queryKey: ['playerCurrentStats', id],
+    queryFn: () => fetchPlayerCurrentStats(id),
+    enabled: !!id,
+    staleTime: 300000,
+    retry: (attempt, error) => !(error instanceof RateLimitError) && !error.message.includes('404') && attempt < 1,
+  });
+  return { id, info, season };
+}
+
+function Identity({ player, choose }: { player: ReturnType<typeof useComparedPlayer>; choose: () => void }) {
+  const details = player.info.data;
+  const team = details?.team;
+  const teamLogo = getTeamImage(team?.abbreviation);
+  const caption = [team?.nameZhCN || team?.abbreviation, details?.jersey].filter(Boolean).join('  ·  ');
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={details ? '更换 ' + details.name : '选择球员'}
+      onPress={choose} style={s.identity} activeOpacity={0.7}>
+      {player.info.isLoading ? <>
+        <Skeleton width={72} height={72} borderRadius={36} marginBottom={8} />
+        <Skeleton width={100} height={18} />
+      </> : details ? <>
+        <View>
+          <PlayerPortrait id={player.id} uri={details.photo} style={s.portrait} />
+          {!!teamLogo && <Image source={teamLogo} resizeMode="contain" style={s.teamLogo} />}
+        </View>
+        <View style={s.nameRow}>
+          <Text style={s.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74}>{details.name}</Text>
+          <Ionicons name="chevron-down" size={13} color={COLORS.accent} />
+        </View>
+        <Text style={s.caption} numberOfLines={1}>{caption}</Text>
+      </> : <>
+        <Ionicons name="add-circle-outline" color={COLORS.accent} size={34} />
+        <Text style={s.select}>选择球员</Text>
+      </>}
+    </TouchableOpacity>
+  );
+}
+
+function measurement(stats: Stats, metric: Metric) {
+  const raw = String(stats[metric.key] ?? '').trim().replace(/%$/, '');
+  const volume = metric.shots && String(stats[metric.shots] ?? '').match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/);
+  const absent = !raw || !Number.isFinite(Number(raw)) || (volume && Number(volume[2]) === 0);
+  return {
+    value: absent ? null : Number(raw),
+    text: absent ? '—' : raw + (metric.shots ? '%' : ''),
+    detail: volume ? volume[1] + ' / ' + volume[2] : '—',
   };
 }
 
-interface ComparisonStatProps {
-  label: string;
-  player1Value: string | number | null | undefined;
-  player2Value: string | number | null | undefined;
-  highlightHigher?: boolean;
-  isPercentage?: boolean;
-}
-
-const ComparisonStat: React.FC<ComparisonStatProps> = ({ label, player1Value, player2Value, highlightHigher, isPercentage }) => {
-  const val1 = typeof player1Value === 'number' ? player1Value : 0;
-  const val2 = typeof player2Value === 'number' ? player2Value : 0;
-  
-  const p1Text = typeof player1Value === 'number' ? (isPercentage ? player1Value + '%' : player1Value) : '--';
-  const p2Text = typeof player2Value === 'number' ? (isPercentage ? player2Value + '%' : player2Value) : '--';
-
-  const maxVal = isPercentage ? 100 : Math.max(val1, val2) || 1;
-  
-  const p1BarWidth = Math.min((val1 / maxVal) * 100, 100);
-  const p2BarWidth = Math.min((val2 / maxVal) * 100, 100);
-
-  const isP1Higher = highlightHigher && val1 > val2;
-  const isP2Higher = highlightHigher && val2 > val1;
-
+function ComparisonRows({ title, metrics, left, right, primary }: {
+  title: string; metrics: Metric[]; left: Stats; right: Stats; primary?: boolean;
+}) {
   return (
-    <View style={comparisonStyles.statContainer}>
-      <Text style={comparisonStyles.statLabel}>{label}</Text>
-      <View style={comparisonStyles.statRow}>
-        <Text style={[comparisonStyles.statValue, comparisonStyles.statValueLeft, isP1Higher && comparisonStyles.highlightValue]}>
-          {p1Text}
-        </Text>
-        
-        <View style={comparisonStyles.barsArea}>
-          <View style={comparisonStyles.barWrapperLeft}>
-            <View style={[
-              comparisonStyles.bar, 
-              { 
-                width: `${p1BarWidth}%`, 
-                backgroundColor: isP1Higher ? COLORS.accent : COLORS.cardSecondary,
-                opacity: isP1Higher ? 1 : 0.5
-              }
-            ]} />
-          </View>
-          
-          <View style={comparisonStyles.barDivider} />
-
-          <View style={comparisonStyles.barWrapperRight}>
-             <View style={[
-              comparisonStyles.bar, 
-              { 
-                width: `${p2BarWidth}%`, 
-                backgroundColor: isP2Higher ? COLORS.accent : COLORS.cardSecondary,
-                opacity: isP2Higher ? 1 : 0.5
-              }
-            ]} />
-          </View>
-        </View>
-
-        <Text style={[comparisonStyles.statValue, comparisonStyles.statValueRight, isP2Higher && comparisonStyles.highlightValue]}>
-          {p2Text}
-        </Text>
+    <View style={s.section}>
+      <View style={s.sectionTitle}>
+        <View style={s.rule} /><Text style={s.eyebrow}>{title}</Text><View style={s.rule} />
       </View>
+      {metrics.map(metric => {
+        const a = measurement(left, metric);
+        const b = measurement(right, metric);
+        const diff = a.value === null || b.value === null || metric.neutral ? 0
+          : Number((a.value - b.value).toFixed(1)) * (metric.lower ? -1 : 1);
+        return (
+          <View key={metric.key} style={[s.row, primary && s.coreRow]} accessible
+            accessibilityLabel={metric.label + '，左侧 ' + a.text + '，右侧 ' + b.text}>
+            <View style={s.side}>
+              <Text style={[s.value, primary && s.mainValue, diff > 0 && s.winner]}>{a.text}</Text>
+              {metric.shots && <Text style={s.volume}>{a.detail}</Text>}
+            </View>
+            <View style={s.middle}>
+              <Text style={s.label}>{metric.label}</Text>
+              {primary && diff !== 0 && <View style={s.gap}>
+                {diff > 0 && <Ionicons name="caret-back" size={11} color={COLORS.accent} />}
+                <Text style={s.delta}>{Math.abs(diff).toFixed(1)}</Text>
+                {diff < 0 && <Ionicons name="caret-forward" size={11} color={COLORS.accent} />}
+              </View>}
+            </View>
+            <View style={s.side}>
+              <Text style={[s.value, primary && s.mainValue, diff < 0 && s.winner]}>{b.text}</Text>
+              {metric.shots && <Text style={s.volume}>{b.detail}</Text>}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
-};
+}
 
 export default function PlayerComparisonScreen() {
   const { id1, id2 } = useLocalSearchParams<{ id1: string; id2: string }>();
-  return <PlayerComparison key={`${id1}/${id2}`} id1={id1} id2={id2} />;
-}
-
-function PlayerComparison({ id1, id2 }: { id1: string; id2: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const posthog = usePostHog();
-
-  const [player1Id, setPlayer1Id] = useState<string | null>(id1 || null);
-  const [player2Id, setPlayer2Id] = useState<string | null>(id2 || null);
-  const [showPlayerPicker, setShowPlayerPicker] = useState(false);
-  const [selectingPlayerSlot, setSelectingPlayerSlot] = useState<1 | 2>(1);
-  const [pickerModalKey, setPickerModalKey] = useState(0);
+  const [slot, setSlot] = useState<1 | 2 | null>(null);
+  const left = useComparedPlayer(id1);
+  const right = useComparedPlayer(id2 === id1 ? '' : id2);
+  const queries = [left.info, left.season, right.info, right.season];
+  const failed = queries.filter(query => query.isError && !query.data && !query.error.message.includes('404'));
+  const a = left.season.data;
+  const b = right.season.data;
+  const valid = left.info.data && right.info.data && a?.stats && b?.stats && a.season && a.season !== 'Current' && a.season === b.season;
 
   useEffect(() => {
-    posthog.capture('player_comparison_viewed', {
-      player1_id: id1 ?? null,
-      player2_id: id2 ?? null,
-    });
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        setShowPlayerPicker(false);
-        setPickerModalKey((k) => k + 1);
-      };
-    }, [])
-  );
-
-  const { data: player1Details, isLoading: isLoadingP1Details, error: errorP1Details, refetch: retryP1Details } = useQuery({
-    queryKey: ['playerDetails', player1Id],
-    queryFn: () => fetchPlayerDetails(player1Id!),
-    enabled: !!player1Id,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const { data: player1BasicStats, isLoading: isLoadingP1Stats, error: errorP1Stats, refetch: retryP1Stats } = useQuery({
-    queryKey: ['playerCurrentStats', player1Id],
-    queryFn: () => fetchPlayerCurrentStats(player1Id!),
-    enabled: !!player1Id,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const { data: player2Details, isLoading: isLoadingP2Details, error: errorP2Details, refetch: retryP2Details } = useQuery({
-    queryKey: ['playerDetails', player2Id],
-    queryFn: () => fetchPlayerDetails(player2Id!),
-    enabled: !!player2Id,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const { data: player2BasicStats, isLoading: isLoadingP2Stats, error: errorP2Stats, refetch: retryP2Stats } = useQuery({
-    queryKey: ['playerCurrentStats', player2Id],
-    queryFn: () => fetchPlayerCurrentStats(player2Id!),
-    enabled: !!player2Id,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const player1Data: PlayerData | null = useMemo(() => {
-    if (player1Details && player1BasicStats?.stats) {
-      const stats = player1BasicStats.stats;
-      const team = player1Details.team || {};
-      return {
-        id: player1Details.id,
-        firstName: player1Details.firstName,
-        lastName: player1Details.lastName,
-        name: player1Details.name,
-        jersey: player1Details.jersey,
-        position: player1Details.position,
-        teamAbbreviation: team.abbreviation,
-        teamName: team.name,
-        teamNameZhCN: team.nameZhCN,
-        headshot: player1Details.photo || player1Details.headshot,
-        height: player1Details.height,
-        weight: player1Details.weight,
-        country: player1Details.country,
-        dateOfBirth: player1Details.dob || player1Details.dateOfBirth,
-        age: player1Details.age,
-        experience: player1Details.experience,
-        draft: player1Details.draft,
-        college: player1Details.college,
-        stats: {
-          points: parseFloat(stats.avgPoints || '0'),
-          rebounds: parseFloat(stats.avgRebounds || '0'),
-          assists: parseFloat(stats.avgAssists || '0'),
-          steals: parseFloat(stats.avgSteals || '0'),
-          blocks: parseFloat(stats.avgBlocks || '0'),
-          fieldGoalPct: parseFloat(stats.fieldGoalPct || '0'),
-          threePointPct: parseFloat(stats.threePointFieldGoalPct || '0'),
-          freeThrowPct: parseFloat(stats.freeThrowPct || '0'),
-          gamesPlayed: parseInt(stats.gamesPlayed || '0', 10),
-        },
-      };
-    }
-    return null;
-  }, [player1Details, player1BasicStats]);
-
-  const player2Data: PlayerData | null = useMemo(() => {
-    if (player2Details && player2BasicStats?.stats) {
-      const stats = player2BasicStats.stats;
-      const team = player2Details.team || {};
-      return {
-        id: player2Details.id,
-        name: player2Details.name,
-        firstName: player2Details.firstName,
-        lastName: player2Details.lastName,
-        jersey: player2Details.jersey,
-        position: player2Details.position,
-        teamAbbreviation: team.abbreviation,
-        teamName: team.name,
-        teamNameZhCN: team.nameZhCN,
-        headshot: player2Details.photo || player2Details.headshot,
-        height: player2Details.height,
-        weight: player2Details.weight,
-        country: player2Details.country,
-        dateOfBirth: player2Details.dob || player2Details.dateOfBirth,
-        age: player2Details.age,
-        experience: player2Details.experience,
-        draft: player2Details.draft,
-        college: player2Details.college,
-        stats: {
-          points: parseFloat(stats.avgPoints || '0'),
-          rebounds: parseFloat(stats.avgRebounds || '0'),
-          assists: parseFloat(stats.avgAssists || '0'),
-          steals: parseFloat(stats.avgSteals || '0'),
-          blocks: parseFloat(stats.avgBlocks || '0'),
-          fieldGoalPct: parseFloat(stats.fieldGoalPct || '0'),
-          threePointPct: parseFloat(stats.threePointFieldGoalPct || '0'),
-          freeThrowPct: parseFloat(stats.freeThrowPct || '0'),
-          gamesPlayed: parseInt(stats.gamesPlayed || '0', 10),
-        },
-      };
-    }
-    return null;
-  }, [player2Details, player2BasicStats]);
-
-  const isLoading = isLoadingP1Details || isLoadingP1Stats || isLoadingP2Details || isLoadingP2Stats;
-  const error = errorP1Details || errorP1Stats || errorP2Details || errorP2Stats;
-
-  const handleSelectPlayer = (playerId: string) => {
-    posthog.capture('player_selected_for_comparison', {
-      player_id: playerId,
-      slot: selectingPlayerSlot,
-    });
-    if (selectingPlayerSlot === 1) {
-      setPlayer1Id(playerId);
-    } else {
-      setPlayer2Id(playerId);
-    }
-    setShowPlayerPicker(false);
-  };
+    posthog.capture('player_comparison_viewed', { player1_id: id1, player2_id: id2 });
+  }, [posthog, id1, id2]);
+  useFocusEffect(useCallback(() => () => setSlot(null), []));
 
   return (
-    <View style={styles.container}>
+    <View style={s.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      
-      <DetailScreenHeader
-        paddingTop={insets.top}
-        onBack={() => goBackOrReplace(router, '/players')}
-        center={<Text style={styles.title}>球员对比</Text>}
-      />
-      <ScrollView contentContainerStyle={[styles.scrollViewContent, { paddingTop: 12 }]} showsVerticalScrollIndicator={false}>
-        {error ? (
-          <ErrorState
-            message={error instanceof Error ? error.message : '无法获取球员数据'}
-            onRetry={() => {
-              if (errorP1Details) retryP1Details();
-              if (errorP1Stats) retryP1Stats();
-              if (errorP2Details) retryP2Details();
-              if (errorP2Stats) retryP2Stats();
-            }}
-          />
+      <DetailScreenHeader paddingTop={insets.top} onBack={() => goBackOrReplace(router, '/players')}
+        center={<Text style={s.title}>球员对比</Text>} />
+      <View style={s.pair}>
+        <Identity player={left} choose={() => setSlot(1)} />
+        <Identity player={right} choose={() => setSlot(2)} />
+        <Text style={s.versus} pointerEvents="none">VS</Text>
+      </View>
+      <ScrollView key={id1 + '/' + id2} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        {failed.length > 0 ? (
+          <ErrorState message="赛季数据加载失败" onRetry={() => failed.forEach(query => query.refetch())} />
+        ) : queries.some(query => query.isLoading) ? (
+          <View style={s.loading}>{core.map(item => <Skeleton key={item.key} height={42} />)}</View>
+        ) : valid ? (
+          <>
+            <ComparisonRows title={a.season + ' 赛季场均'} metrics={core} left={a.stats} right={b.stats} primary />
+            <ComparisonRows title="命中率  ·  场均命中 / 出手" metrics={shooting} left={a.stats} right={b.stats} />
+            <ComparisonRows title="其他场均" metrics={other} left={a.stats} right={b.stats} />
+            <ComparisonRows title="出场" metrics={usage} left={a.stats} right={b.stats} />
+          </>
         ) : (
-          <View style={styles.comparisonContainer}>
-            {/* Player 1 Card */}
-            <TouchableOpacity 
-              style={styles.playerCard} 
-              onPress={() => {setSelectingPlayerSlot(1); setShowPlayerPicker(true);}}
-              activeOpacity={0.7}
-            >
-              {isLoadingP1Details || isLoadingP1Stats ? (
-                <PlayerCardSkeleton />
-              ) : player1Data ? (
-                <PlayerCardContent player={player1Data} />
-              ) : (
-                <EmptyPlayerCard onAddPlayer={() => {setSelectingPlayerSlot(1); setShowPlayerPicker(true);}} />
-              )}
-            </TouchableOpacity>
-
-            {/* Player 2 Card */}
-            <TouchableOpacity 
-              style={styles.playerCard} 
-              onPress={() => {setSelectingPlayerSlot(2); setShowPlayerPicker(true);}}
-              activeOpacity={0.7}
-            >
-              {isLoadingP2Details || isLoadingP2Stats ? (
-                <PlayerCardSkeleton />
-              ) : player2Data ? (
-                <PlayerCardContent player={player2Data} />
-              ) : (
-                <EmptyPlayerCard onAddPlayer={() => {setSelectingPlayerSlot(2); setShowPlayerPicker(true);}} />
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {!isLoading && !error && player1Id && player2Id && (!player1Data || !player2Data || player1BasicStats?.season !== player2BasicStats?.season) &&
-          <Text style={comparisonStyles.sectionTitle}>暂无同一赛季数据，请更换球员</Text>}
-        {player1Data && player2Data && !isLoading && !error && player1BasicStats?.season === player2BasicStats?.season && (
-          <View style={comparisonStyles.statsSection}>
-            <Text style={comparisonStyles.sectionTitle}>{player1BasicStats?.season} 赛季场均数据</Text>
-            <View style={comparisonStyles.statsContainer}>
-              <ComparisonStat label="出场场次" player1Value={player1Data.stats.gamesPlayed} player2Value={player2Data.stats.gamesPlayed} />
-              <ComparisonStat label="得分" player1Value={player1Data.stats.points} player2Value={player2Data.stats.points} highlightHigher={true} />
-              <ComparisonStat label="篮板" player1Value={player1Data.stats.rebounds} player2Value={player2Data.stats.rebounds} highlightHigher={true} />
-              <ComparisonStat label="助攻" player1Value={player1Data.stats.assists} player2Value={player2Data.stats.assists} highlightHigher={true} />
-              <ComparisonStat label="抢断" player1Value={player1Data.stats.steals} player2Value={player2Data.stats.steals} highlightHigher={true} />
-              <ComparisonStat label="盖帽" player1Value={player1Data.stats.blocks} player2Value={player2Data.stats.blocks} highlightHigher={true} />
-              <ComparisonStat label="投篮命中率" player1Value={player1Data.stats.fieldGoalPct} player2Value={player2Data.stats.fieldGoalPct} highlightHigher={true} isPercentage={true} />
-              <ComparisonStat label="三分命中率" player1Value={player1Data.stats.threePointPct} player2Value={player2Data.stats.threePointPct} highlightHigher={true} isPercentage={true} />
-              <ComparisonStat label="罚球命中率" player1Value={player1Data.stats.freeThrowPct} player2Value={player2Data.stats.freeThrowPct} highlightHigher={true} isPercentage={true} />
-            </View>
-          </View>
+          <Text style={s.empty}>{!right.id ? '请选择另一名球员' : '暂无同赛季数据，请更换球员'}</Text>
         )}
       </ScrollView>
-      
-      <PlayerPickerModal
-        key={pickerModalKey}
-        visible={showPlayerPicker}
-        onClose={() => setShowPlayerPicker(false)}
-        onSelectPlayer={handleSelectPlayer}
-        selectedPlayer1Id={player1Id}
-        selectedPlayer2Id={player2Id}
-      />
+      {slot && <PlayerPickerModal visible selectedPlayer1Id={left.id} selectedPlayer2Id={right.id}
+        onClose={() => setSlot(null)} onSelectPlayer={id => {
+          if (id === left.id || id === right.id) return;
+          posthog.capture('player_selected_for_comparison', { player_id: id, slot });
+          setSlot(null);
+          router.setParams(slot === 1 ? { id1: id } : { id2: id });
+        }} />}
     </View>
   );
 }
 
-interface PlayerCardContentProps {
-  player: PlayerData;
-}
-
-const PlayerCardContent: React.FC<PlayerCardContentProps> = ({ player }) => (
-  <View style={styles.playerCardContent}>
-    <PlayerPortrait id={player.id} uri={player.headshot} style={styles.playerHeadshot} />
-
-    <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
-    <Text style={styles.playerInfo}>{player.position} | {player.jersey}</Text>
-    <View style={styles.playerTeamRow}>
-      <Image source={getTeamImage(player.teamAbbreviation)} style={styles.playerTeamLogo} />
-      <Text style={styles.playerTeamName} numberOfLines={1}>{player.teamNameZhCN}</Text>
-      <Ionicons name="chevron-down" size={14} color={COLORS.textSecondary} />
-    </View>
-  </View>
-);
-
-interface PlayerCardSkeletonProps {
-  // Intentionally empty for skeleton component
-}
-
-const PlayerCardSkeleton: React.FC<PlayerCardSkeletonProps> = () => (
-  <View style={styles.playerCardContent}>
-    <Skeleton width={60} height={60} borderRadius={40} marginBottom={8} />
-    <Skeleton width={120} height={18} marginBottom={4} />
-    <Skeleton width={80} height={14} marginBottom={8} />
-    <View style={styles.playerTeamRow}>
-      <Skeleton width={24} height={24} borderRadius={12} />
-      <Skeleton width={100} height={16} marginLeft={8} />
-    </View>
-  </View>
-);
-
-interface EmptyPlayerCardProps {
-  onAddPlayer: () => void;
-}
-
-const EmptyPlayerCard: React.FC<EmptyPlayerCardProps> = ({ onAddPlayer }) => (
-  <TouchableOpacity style={styles.emptyPlayerCard} onPress={onAddPlayer}>
-    <Text style={styles.addPlayerText}>添加球员</Text>
-  </TouchableOpacity>
-);
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  scrollViewContent: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-  },
-  comparisonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between', // Changed from space-around to better fit
-    alignItems: 'center',
-    marginBottom: 30,
-    gap: 12, // Add gap between cards
-  },
-  playerCard: {
-    flex: 1, // Use flex to share width
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 150,
-  },
-  playerCardContent: {
-    alignItems: 'center',
-  },
-  playerHeadshot: {
-    width: 60,
-    height: 60,
-    borderRadius: 40,
-    marginBottom: 8,
-    backgroundColor: COLORS.divider,
-  },
-  initialsHero: {
-    width: 60,
-    height: 60,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  initialsHeroText: {
-    color: COLORS.textSecondary,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-  playerName: {
-    color: COLORS.textMain,
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  playerInfo: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginBottom: 8,
-  },
-  playerTeamRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  playerTeamLogo: {
-    width: 20,
-    height: 20,
-    marginRight: 6,
-  },
-  playerTeamName: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-  },
-  emptyPlayerCard: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  addPlayerText: {
-    color: COLORS.accent,
-    fontSize: 14,
-    fontWeight: '700',
-  },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: COLORS.bg },
   title: { color: COLORS.textMain, fontSize: 18, fontWeight: '700' },
-});
-
-const comparisonStyles = StyleSheet.create({
-  statsSection: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    color: COLORS.textMain,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  statsContainer: {
-    // Grid or stacked layout for stats
-  },
-  statContainer: {
-    marginBottom: 20,
-  },
-  statLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 8,
-    textTransform: 'uppercase',
-  },
-  statRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statValue: {
-    color: COLORS.textMain,
-    fontSize: 16,
-    fontWeight: '600',
-    width: 60,
-    fontVariant: ['tabular-nums'],
-  },
-  statValueLeft: {
-    textAlign: 'right',
-    marginRight: 12,
-  },
-  statValueRight: {
-    textAlign: 'left',
-    marginLeft: 12,
-  },
-  highlightValue: {
-    color: COLORS.accent,
-    fontWeight: '800',
-  },
-  barsArea: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.divider, // Use divider color for the track background
-    overflow: 'hidden',
-  },
-  barWrapperLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    height: '100%',
-    backgroundColor: 'transparent',
-  },
-  barWrapperRight: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    height: '100%',
-    backgroundColor: 'transparent',
-  },
-  bar: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  barDivider: {
-    width: 2,
-    height: '100%',
-    backgroundColor: COLORS.card, // Match card background to create a gap
-  },
+  pair: { flexDirection: 'row', backgroundColor: COLORS.header, paddingTop: 8, paddingBottom: 16 },
+  identity: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 125, paddingHorizontal: 8 },
+  portrait: { width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.divider },
+  teamLogo: { position: 'absolute', width: 30, height: 30, bottom: -1, right: -5, borderRadius: 15, backgroundColor: COLORS.header, borderWidth: 2, borderColor: COLORS.header },
+  versus: { position: 'absolute', top: 34, alignSelf: 'center', width: '100%', textAlign: 'center', fontSize: 19, fontWeight: '900', fontStyle: 'italic', color: COLORS.textSecondary },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  name: { flexShrink: 1, fontWeight: '700', color: COLORS.textMain, fontSize: 17, letterSpacing: -0.3 },
+  caption: { fontSize: 13, fontWeight: '500', color: COLORS.muted },
+  select: { fontSize: 15, fontWeight: '600', color: COLORS.accent },
+  section: { marginTop: 18 },
+  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, marginBottom: 6 },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: COLORS.divider, flex: 1 },
+  eyebrow: { fontSize: 13, fontWeight: '600', color: COLORS.muted },
+  row: { flexDirection: 'row', minHeight: 38, alignItems: 'center', paddingVertical: 6 },
+  coreRow: { minHeight: 52 },
+  side: { flex: 1, alignItems: 'center', gap: 2 },
+  middle: { position: 'absolute', width: '100%', alignItems: 'center', gap: 2 },
+  label: { fontSize: 14, color: COLORS.muted, fontWeight: '500' },
+  value: { fontSize: 19, fontWeight: '600', fontVariant: ['tabular-nums'], color: COLORS.textMain },
+  mainValue: { fontSize: 27, fontWeight: '800', letterSpacing: -0.65 },
+  winner: { color: COLORS.accent, fontWeight: '800' },
+  gap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  delta: { fontSize: 12, fontWeight: '700', color: COLORS.accent, fontVariant: ['tabular-nums'] },
+  volume: { fontSize: 12, fontVariant: ['tabular-nums'], color: COLORS.muted },
+  loading: { padding: 24, gap: 10 },
+  empty: { margin: 24, color: COLORS.muted, fontSize: 15, textAlign: 'center' },
 });

@@ -29,6 +29,12 @@ async function parseResponse(response: Response) {
   throw new Error('Invalid API response format');
 }
 
+export class RateLimitError extends Error {
+  constructor(seconds: number) {
+    super(seconds > 0 ? `请求频繁，请在 ${Math.ceil(seconds / 60)} 分钟后重试` : '请求频繁，请稍后重试');
+  }
+}
+
 /**
  * Make API request
  */
@@ -47,7 +53,7 @@ async function apiRequest(endpoint: string, options: RequestInit = {}, returnFul
 
   if (!response.ok) {
     if (response.status === 429) {
-      throw new Error('Too many requests, please try again later');
+      throw new RateLimitError(Number(response.headers.get('Retry-After')));
     }
     if (response.status >= 500) {
       Sentry.captureException(

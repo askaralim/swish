@@ -4,31 +4,15 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 
 [第二阶段设计与验收记录](prototype/phase2.md) · [原始交互原型](prototype/swish-home.html)
 
-## Highlights
-
-- **Swish Score (GIS)** — Proprietary Game Impact Score with tier labels (MVP, Elite, Starter, etc.). Shows who dominated each game at a glance.
-- **Player Performance Cards** — View any player's game stats on a shareable card; save as PNG to your device or share.
-- **AI Game Summary** — Post-game AI match recaps (AI INSIGHTS) for finished games.
-- **Player Comparison** — Choose a team and opponent from any daily star to compare same-season averages, shooting percentages and appearances.
-- **Chinese-Localized** — UI and translated NBA news for Chinese-speaking users.
-
 ## Features
 
-### Games & Live Data
-- **Games Dashboard** — Followed games first, full future slates and up to ten daily stars with stat-based notes.
-- **Game Details** — Collapsing header, live auto-refresh (10s for live games), period scores, team stats.
-- **Statistical Comparison** — FG%, 3P%, Points in Paint, rebounds, assists, etc., with proportional bars.
-- **Pre-Game Context** — Season series history, injury reports by team.
-
-### Teams & Players
-- **Team Profiles** — Roster, schedule, recent results, team leaders.
-- **Player Profiles** — Career stats, bio, game logs.
-- **Top Players Leaderboard** — Daily GIS, points, rebounds and assists for today and the previous two days, plus season categories.
-
-### News & More
-- **NBA News** — Translated news via existing deep links.
-- **Conference Standings** — East/West rankings with playoff seeding badges.
-- **我的关注** — Followed matchups, player lines, recent results and upcoming fixtures. Settings manage local favorites, reminder preferences, GIS help and privacy. ECS push delivery is paused.
+- **Home** shows up to ten performances from finished games, five at first. Each row opens a game card or a same-season comparison. All future matchups remain visible.
+- **Games** show a pinned score, pre-game injuries and matchups, a post-game recap, period leads, top players and team box scores. Live game details refresh every 15 seconds.
+- **Teams** have conference standings, a five-game margin chart, a schedule and a sortable roster.
+- **Players** have a five-game comparison against their season averages, a log, career stats and a profile. Tap a game in the chart to open its performance card.
+- **Rankings** use the current day in China independently of the home feed. Season categories are separate. GIS adds the win bonus only at the final.
+- **我的** keeps followed teams, players and bookmarked performances on this device. Cards can be shared on iOS and downloaded as PNG on web. ECS push delivery remains paused.
+- **News** is available from the home header, with selected headlines on light pre-game days.
 
 ### Technical
 - Local team logo assets for fast loading.
@@ -42,7 +26,7 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 - **Routing** — [Expo Router](https://docs.expo.dev/router/introduction/)
 - **Data** — [TanStack React Query](https://tanstack.com/query/latest)
 - **Network** — `@react-native-community/netinfo`
-- **Cards** — `react-native-view-shot`, `expo-media-library`
+- **Cards** — `react-native-view-shot`, `expo-media-library`, `html2canvas-pro` (web)
 - **Backend** — `nba-stats-api` (Express/Node.js)
 
 ## Setup

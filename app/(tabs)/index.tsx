@@ -4,7 +4,7 @@ import { PlayerPickerModal } from '../../src/components/PlayerPickerModal';
 import { DayPicker, Score, Star, Game, useMatchDay } from '../../src/components/MatchDay';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { ErrorState } from '../../src/components/ErrorState';
 import { FavoriteButton, useFavorites } from '../../src/components/Favorite';
 import { ScreenHeader } from '../../src/components/ScreenHeader';
 import { COLORS } from '../../src/constants/theme';
-import { apiGet, fetchGameDetail, getChineseDate } from '../../src/services/api';
+import { apiGet, fetchGameDetail, fetchTranslatedNews, getChineseDate, RateLimitError } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
 
 function starInsight(stats: Star['stats']) {
@@ -69,6 +69,17 @@ export default function HomeScreen() {
   const { data: favorites = [] } = useFavorites();
   const title = offset === 0 ? '今日' : offset === -1 ? '昨日' : offset === 1 ? '明日' : `${day.getMonth()+1}/${day.getDate()}`;
   const finals = games.filter(g => g.gameStatus === 3);
+  const showHeadlines = usePathname() === '/' && offset === 0 && !!schedule.data && !hasFinal && games.length <= 3;
+  const headlines = useQuery<{ data: { articles: { id: string; title: string; author?: string; publishedTime: string }[] } }>({
+    queryKey: ['translatedNews', 'headlines'],
+    queryFn: () => fetchTranslatedNews({ limit: 12 }),
+    enabled: showHeadlines,
+    staleTime: 5 * 60000,
+    retry: false,
+  });
+  const stories = showHeadlines ? (headlines.data?.data?.articles ?? [])
+    .filter(story => story.title && !/梦幻篮球|投注|博彩|盘口|赔率|fantasy|betting/i.test(story.title))
+    .slice(0, 3) : [];
   const stars = performers
     .filter(p => finals.some(g => String(g.gameId) === String(p.competitionId)) && Number.isFinite(Number(p.gis)))
     .sort((a, b) => b.gis - a.gis)
@@ -103,7 +114,7 @@ export default function HomeScreen() {
   }
   const refresh = () => {
     setToday(getChineseDate());
-    return Promise.all([schedule.refetch(), ranking.isEnabled && ranking.refetch()]);
+    return Promise.all([schedule.refetch(), ranking.isEnabled && ranking.refetch(), showHeadlines && headlines.refetch()]);
   };
   const pullToRefresh = async () => {
     setRefreshing(true);
@@ -117,24 +128,29 @@ export default function HomeScreen() {
   return (
     <View style={s.screen}>
       <ScreenHeader title="唰数据" insetsTop={insets.top} rightElement={
-        <TouchableOpacity style={s.action} onPress={() => router.push({ pathname: '/fullgames', params: { offset } })}>
+        <View style={s.row}>
+        <TouchableOpacity accessibilityLabel="NBA 新闻" style={s.news} onPress={() => router.push('/news')}>
+          <Ionicons name="newspaper-outline" size={21} color={COLORS.textMain} />
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityLabel="全部比赛" style={s.action} onPress={() => router.push({ pathname: '/fullgames', params: { offset } })}>
           <Text style={s.meta}>{day.getMonth()+1} 月 {day.getDate()} 日</Text>
           <Ionicons name="calendar-outline" color={COLORS.textMain} size={19} />
         </TouchableOpacity>
+        </View>
       } />
       <DayPicker onChange={changeDay} />
       <ScrollView key={date} contentContainerStyle={s.content} refreshControl={
         <RefreshControl tintColor={COLORS.accent} refreshing={refreshing} onRefresh={pullToRefresh} />
       }>
         {schedule.isPending && <ActivityIndicator style={s.loading} color={COLORS.accent} />}
-        {schedule.isError && <ErrorState message="赛程更新失败" onRetry={refresh} />}
+        {schedule.isError && !schedule.data && <ErrorState message={schedule.error instanceof RateLimitError ? schedule.error.message : "赛程更新失败"} onRetry={refresh} />}
         {hasFinal && <>
           <View style={s.heading}>
             <Text style={s.title}>{offset === 0 ? '今日' : offset === -1 ? '昨日' : '当日'}影响力</Text>
             <Text style={s.meta}>已完赛 · GIS 排名</Text>
           </View>
           {ranking.isPending && <ActivityIndicator color={COLORS.accent} />}
-          {ranking.isError && <ErrorState message="球员数据更新失败" onRetry={refresh} />}
+          {ranking.isError && !ranking.data && <ErrorState message="球员数据更新失败" onRetry={refresh} />}
           {ranking.isSuccess && !stars.length && <Text style={s.meta}>完赛数据整理中</Text>}
           <View style={s.panel}>
             {stars.slice(0, expanded ? 10 : 5).map((p,i) => {
@@ -196,6 +212,16 @@ export default function HomeScreen() {
             </TouchableOpacity>;
           })}
         </>}
+        {stories.length > 0 && <View style={s.newsFeed}>
+          <TouchableOpacity accessibilityRole="button" style={s.heading} onPress={() => router.push('/news')}>
+            <Text style={s.title}>最新消息</Text>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+          </TouchableOpacity>
+          {stories.map(story => <TouchableOpacity key={story.id} style={s.story} onPress={() => router.push(`/news/${story.id}`)}>
+            <Text style={s.headline} numberOfLines={2}>{story.title}</Text>
+            <Text style={s.meta}>{[story.author, story.publishedTime].filter(Boolean).join('  ·  ')}</Text>
+          </TouchableOpacity>)}
+        </View>}
       </ScrollView>
       {compare && <PlayerPickerModal visible selectedPlayer1Id={String(compare.id)} selectedPlayer2Id={null}
         onClose={() => setCompare(null)} onSelectPlayer={id => {
@@ -217,6 +243,10 @@ const s = StyleSheet.create({
   recap: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, overflow: 'hidden', paddingBottom: 12, gap: 5 },
   watermark: { position: 'absolute', width: 128, height: 128, opacity: 0.16, right: -14, top: -24, transform: [{ rotate: '12deg' }] },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 },
+  newsFeed: { marginTop: 12 },
+  story: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, paddingVertical: 13, gap: 6 },
+  headline: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: COLORS.textMain },
+  news: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
   action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 40 },
   title: { color: COLORS.textMain, fontWeight: '700', fontSize: 19 },
   meta: { color: COLORS.muted, fontSize: 12, lineHeight: 18, fontWeight: '500' },
