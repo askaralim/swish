@@ -280,13 +280,16 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const totals = game.boxscore?.teamStatistics;
   const turnovers = teams.map(team => [totals?.team1, totals?.team2]
     .find(row => row?.teamAbbreviation === team.abbreviation)?.turnovers);
-  const turnoverConflict = summary.includes('失误') && turnovers.every(Number.isFinite) &&
-    turnovers[winner] > turnovers[loser];
-  // The API appends the final score for standalone recaps. It's already pinned above this view.
-  const recap = turnoverConflict
-    ? `${teams[winner].nameZhCN}全场失误 ${turnovers[winner]} 次，${teams[loser].nameZhCN}失误 ${turnovers[loser]} 次。`
-    : summary.replace(/(?:最终，)?[^。！？]*?\d+比\d+击败[^。！？]+。$/, '').trim();
-  const sentences = recap.match(/[^。！？]+[。！？]?/g) || [];
+  const moreTurnovers = turnovers.every(Number.isFinite) && turnovers[winner] > turnovers[loser];
+  const win = teams[winner], loss = teams[loser];
+  const final = `${win.nameZhCN}${win.score}比${loss.score}击败${loss.nameZhCN}。`;
+  // Only strip the standalone result, never a play that happens to end with the score.
+  const sentences = (summary.trim().match(/[^。！？]+[。！？]?/g) || []).filter(sentence => {
+    if (sentence === final || sentence === `最终，${final}`) return false;
+    return !(moreTurnovers && win.nameZhCN && sentence.startsWith(win.nameZhCN) &&
+      /失误(?:比[^，。]+)?(?:更少|少了?\d+次)|失误控制更好/.test(sentence));
+  });
+  const recap = sentences.join('');
   const collapsible = recap.length > 135 && sentences.length > 2;
   const preview = collapsible && !expanded ? sentences.slice(0, 2).join('') : recap;
   const standouts = teams.flatMap((team, index) => {
@@ -617,7 +620,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       {isFinished && (isLoadingSummary || !!recap) && (
         <View style={styles.recap}>
           <View style={styles.recapHeading}>
-            <Text style={styles.sectionHeader}>{!turnoverConflict && summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾'}</Text>
+            <Text style={styles.sectionHeader}>{summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾'}</Text>
             {collapsible && <TouchableOpacity hitSlop={10} accessibilityRole="button"
               accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
               <Text style={styles.more}>{expanded ? '收起' : '展开'}</Text>
@@ -1047,7 +1050,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
             <Image source={getTeamImage(awayTeam.abbreviation)} style={styles.logo} />
             <Text style={styles.teamName}>{awayTeam.nameZhCN || awayTeam.name}</Text>
           </TouchableOpacity>
-          <Text style={styles.mainScore} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{scoreLabel}</Text>
+          <Text style={[styles.mainScore, width < 345 && { fontSize: 29 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{scoreLabel}</Text>
           <TouchableOpacity style={styles.teamContainer} onPress={() => router.push(`/team/${homeTeam.abbreviation}`)}>
             <Image source={getTeamImage(homeTeam.abbreviation)} style={styles.logo} />
             <Text style={styles.teamName}>{homeTeam.nameZhCN || homeTeam.name}</Text>
@@ -1093,7 +1096,7 @@ const styles = StyleSheet.create({
   caption: { color: COLORS.muted, fontSize: 13, fontWeight: '500' },
   live: { color: COLORS.live, fontWeight: '700' },
   scoreboard: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
-  teamContainer: { width: 80, alignItems: 'center', gap: 3 },
+  teamContainer: { width: '20%', maxWidth: 80, alignItems: 'center', gap: 3 },
   logo: { width: 36, height: 36, resizeMode: 'contain' },
   teamName: { color: COLORS.textMain, fontSize: 14, fontWeight: '700' },
   mainScore: { flex: 1, textAlign: 'center', color: COLORS.textMain, fontSize: 33, fontWeight: '800', fontVariant: ['tabular-nums'] },
