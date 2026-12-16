@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swish Insight · 标志提案</title>
+<title>Swish Insight · 篮球标志提案</title>
 <style>
 * {box-sizing:border-box}
 body {
@@ -12,7 +12,6 @@ body {
   margin:0; color:var(--ink); background:var(--bg);
   font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
 }
-body[data-mode="red"] {--paint:#ff5436}
 body[data-mode="black"] {
   --bg:#f5f4f1; --ink:#111; --secondary:#686765; --line:#d6d4d0;
   --tile:#fff; --matte:#e3e1dd; --paint:#000;
@@ -22,7 +21,7 @@ h1,h2,p {margin:0}
 button,a {padding:0;color:inherit;font:inherit;touch-action:manipulation;cursor:pointer;border:0;background:none;text-decoration:none}
 button:focus-visible,a:focus-visible {outline:2px solid var(--paint);outline-offset:2px}
 header,.tone,.tone button,aside,.exports,.mini,.lockup {display:flex;align-items:center}
-header {height:84px;justify-content:space-between;border-bottom:1px solid var(--line)}
+header {height:72px;justify-content:space-between;border-bottom:1px solid var(--line)}
 h1 {font-size:23px;font-weight:750;letter-spacing:-1.1px}
 .tone {gap:24px}
 .tone button {font-size:14px;gap:8px;min-height:44px;color:var(--secondary)}
@@ -30,13 +29,13 @@ h1 {font-size:23px;font-weight:750;letter-spacing:-1.1px}
 .tone button[aria-pressed="true"] {color:var(--ink)}
 .tone button[aria-pressed="true"]:before {outline:1px solid var(--ink);outline-offset:3px}
 #choices {display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
-#choices button {position:relative;display:grid;justify-items:center;padding:clamp(42px,6.8vw,82px) 0 26px;gap:clamp(36px,5vw,60px)}
+#choices button {position:relative;display:grid;justify-items:center;padding:clamp(22px,2.5vw,30px) 0 12px;gap:clamp(12px,1.5vw,19px)}
 #choices button[aria-pressed="true"]:after {content:"";position:absolute;bottom:-1px;height:2px;background:var(--paint);width:48px}
-#choices img {width:55%;aspect-ratio:1}
+#choices img {width:44%;aspect-ratio:1}
 #choices span {font:500 14px/1.5 ui-monospace,monospace;color:var(--secondary)}
 #choices button[aria-pressed="true"] span,#choices button:hover span {color:var(--ink)}
-aside {padding:40px 0;gap:32px}
-.matte {width:clamp(140px,17vw,198px);aspect-ratio:1;display:grid;place-items:center;background:var(--matte)}
+aside {padding:26px 0;gap:32px}
+.matte {width:clamp(140px,16vw,170px);aspect-ratio:1;display:grid;place-items:center;background:var(--matte)}
 .app {background:var(--tile);border-radius:23%;display:grid;place-items:center;aspect-ratio:1;width:70%}
 .app img {width:85%}
 .details {flex:1}
@@ -60,8 +59,8 @@ small {font:500 17px/1.4 ui-monospace,monospace;margin-right:14px}
   .tone {gap:12px}
   .tone button {font-size:12px;gap:6px}
   .tone button:before {width:10px;height:10px}
-  #choices button {gap:26px;padding:42px 0 18px}
-  #choices img {width:75%}
+  #choices button {gap:12px;padding:23px 0 10px}
+  #choices img {width:68%}
   #choices button[aria-pressed="true"]:after {width:34px}
   aside {padding:26px 0 0;gap:18px 16px;grid-template-columns:1fr}
   .matte {width:100%;aspect-ratio:2.2}
@@ -71,10 +70,13 @@ small {font:500 17px/1.4 ui-monospace,monospace;margin-right:14px}
   .exports a {border:0;min-height:46px}
   .details {padding:0 2px}
 }
-@media(max-width:359px) {
-  header {flex-wrap:wrap;height:auto;padding:14px 0 6px}
-  .tone {width:100%;gap:20px;padding-left:4px}
-}
+details {border-top:1px solid var(--line);padding:16px 0 0}
+summary {cursor:pointer;width:fit-content;font-size:14px;color:var(--secondary);padding:6px 0}
+.study {display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.study h3 {font-size:16px;margin:22px 0 8px}
+.study p {font-size:14px;line-height:1.75;color:var(--secondary);margin:8px 0}
+.study a {color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px) {.study {grid-template-columns:1fr;gap:0}}
 </style>
 </head>
 <body data-mode="white">
@@ -82,9 +84,8 @@ small {font:500 17px/1.4 ui-monospace,monospace;margin-right:14px}
   <header>
     <h1>Swish Insight</h1>
     <div class="tone" role="group" aria-label="配色">
-      <button data-tone="white" style="--dot:#fff" aria-pressed="true">白色</button>
-      <button data-tone="black" style="--dot:#000" aria-pressed="false">黑色</button>
-      <button data-tone="red" style="--dot:#ff5436" aria-pressed="false">朱红</button>
+      <button data-tone="white" style="--dot:#fff" aria-pressed="true">白标</button>
+      <button data-tone="black" style="--dot:#000" aria-pressed="false">黑标</button>
     </div>
   </header>
   <div id="choices" role="group" aria-label="选择标志"></div>
@@ -95,7 +96,7 @@ small {font:500 17px/1.4 ui-monospace,monospace;margin-right:14px}
         <h2 id="caption"></h2>
         <p id="idea"></p>
       </div>
-      <div class="mini">
+      <div class="mini" aria-label="首页 28 像素、桌面 60 像素和 20、16 像素缩略图">
         <div class="lockup"><img alt="" width="28">唰数据</div>
         <div class="app"><img alt="桌面图标"></div>
         <img alt="小尺寸" width="20">
@@ -104,26 +105,141 @@ small {font:500 17px/1.4 ui-monospace,monospace;margin-right:14px}
     </div>
     <div class="exports"><a id="vector">下载 SVG</a><a id="icon">下载 PNG · 1024</a></div>
   </aside>
+  <details>
+    <summary>设计参考</summary>
+    <div class="study">
+      <section>
+        <h3>让人认出篮球</h3>
+        <p><a href="https://www.nba.com/news/qa-alan-siegel-creator-of-the-nbas-classic-logo">NBA 的运球剪影</a>靠身体和球的位置表达动作。B 换成抬膝上篮，用圆形裁去场地。E 则只留手和球。</p>
+        <p><a href="https://apps.apple.com/us/app/homecourt-basketball-training/id1258520424">HomeCourt</a> 把球场线条融入字母。F 借用俯视视角，在禁区里加入篮球，减少单看场线时的歧义。</p>
+      </section>
+      <section>
+        <h3>选一个熟悉的形状</h3>
+        <p><a href="https://apps.apple.com/us/app/youtube/id544007664">YouTube</a> 有播放键，<a href="https://apps.apple.com/us/app/instagram/id389801252">Instagram</a> 有镜头。<a href="https://www.pentagram.com/work/reddit">Reddit</a> 还把对话气泡用进了字体和版式。</p>
+        <p>唰数据最熟悉的动作是进球。A 把篮球和网靠得足够近，用中间的一道空隙画出篮圈。D 选择了球迷在看比分时也会留意的进攻时钟。</p>
+      </section>
+      <section>
+        <h3>留住小尺寸的细节</h3>
+        <p><a href="https://design.google/library/evolving-google-identity">Google Design</a> 在小尺寸的 G 上增加了笔画分量。<a href="https://apps.apple.com/us/app/real-sports/id1514546162">Real</a> 和 <a href="https://apps.apple.com/us/app/espn-live-sports-scores/id317469184">ESPN</a> 的图标也只用少量大色块。</p>
+        <p>把标志放回 28 像素的首页标题旁，先看球缝是否清楚，再看能否读出动作。A 和 B 最值得优先比较。F 的小球容易丢细节。</p>
+      </section>
+    </div>
+  </details>
 </main>
 
-<template data-name="入网" data-idea="一道留白，勾出篮圈。">
+<template data-name="空心" data-idea="篮球落下，球网向右扬起。">
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" fill="#FFFFFF">
-  <path d="M19 42a31 31 0 0 1 62 0Q50 53 19 42Z"/>
-  <path d="M6 41Q50 67 94 41C70 63 66 77 77 89Q29 82 6 41Z"/>
+  <defs>
+    <mask id="swish-ball">
+      <g fill="white">
+        <path d="M15 46a35 35 0 0 1 70 0Q50 58 15 46Z"/>
+      </g>
+      <g fill="black">
+        <g transform="translate(50 38) rotate(-36) translate(-50 -50)">
+          <path fill="none" stroke="black" stroke-width="5.85" d="M50 -5V110M-10 50H115M-2 -10Q67 50 -2 110M102 -10Q33 50 102 110"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <path d="M0 0h100v100H0Z" mask="url(#swish-ball)"/>
+  <path d="M5 45Q50 72 95 45C72 64 68 79 78 90Q31 84 5 45Z"/>
 </svg>
 </template>
-<template data-name="弹跳" data-idea="用三个圆面，定格一次弹跳。">
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-6 -1 106 106" fill="#FFFFFF">
-  <g transform="rotate(-30 50 50)">
-    <ellipse cx="8" cy="50" rx="5.5" ry="21"/>
-    <ellipse cx="32" cy="50" rx="11.5" ry="32"/>
-    <circle cx="73" cy="50" r="22"/>
+<template data-name="上篮" data-idea="用留白画出抬膝、伸臂上篮的剪影。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" fill="#FFFFFF">
+  <defs>
+    <mask id="layup">
+      <g fill="white">
+        <circle cx="50" cy="50" r="41"/>
+      </g>
+      <g fill="black">
+        <path d="M2 67 Q10 59 18 58 Q22 57 25 58 L28 56 28 53 C23 50 23 42 27 39 Q32 35 37 38 L39 41 41 43 40 44 40 47 Q40 49 38 49 L35 50 36 53 Q42 53 50 47L54 42 55 36Q57 36 58 39C61 43 67 45 75 42 Q78 42 76 44L73 46Q69 49 63 49 L56 59 Q51 64 47 65 L43 73 59 63 C65 60 70 64 69 70 L64 100H51L55 78 34 95H8L22 66 Q14 65 2 75Z"/>
+        <circle cx="65" cy="28" r="10"/>
+      </g>
+    </mask>
+  </defs>
+  <path d="M0 0h100v100H0Z" mask="url(#layup)"/>
+</svg>
+</template>
+<template data-name="弹起" data-idea="两道落地的印记，接一颗向右上方跃起的球。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-4 -2 104 104" fill="#FFFFFF">
+  <g transform="translate(62 41) scale(0.75) translate(-50 -50)">
+    <defs>
+      <mask id="bounce-ball">
+        <g fill="white">
+          <circle cx="50" cy="50" r="40"/>
+        </g>
+        <g fill="black">
+          <g transform="rotate(-30 50 50)">
+            <path fill="none" stroke="black" stroke-width="6.9" d="M50 0V100M0 50H100M11 11Q56 50 11 89M89 11Q44 50 89 89"/>
+          </g>
+        </g>
+      </mask>
+    </defs>
+    <path d="M0 0h100v100H0Z" mask="url(#bounce-ball)"/>
+  </g>
+  <ellipse cx="23" cy="62" rx="9" ry="33" transform="rotate(-30 23 62)"/>
+  <ellipse cx="10" cy="74" rx="3.6" ry="14" transform="rotate(-30 10 74)"/>
+</svg>
+</template>
+<template data-name="24 秒" data-idea="篮球和进攻计时器，各占一半。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" fill="#FFFFFF">
+  <defs>
+    <mask id="clock-ball">
+      <g fill="white">
+        <path d="M10 49a40 40 0 0 1 80 0H10Z"/>
+      </g>
+      <g fill="black">
+        <g transform="translate(50 29) rotate(-23) translate(-50 -50)">
+          <path fill="none" stroke="black" stroke-width="5.85" d="M50 -5V110M-10 50H115M-2 -10Q67 50 -2 110M102 -10Q33 50 102 110"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <path d="M0 0h100v100H0Z" mask="url(#clock-ball)"/>
+  <g transform="translate(2 0)">
+    <path d="M17 55H42Q49 55 47 63L45 72Q44 75 39 76L24 79 23 83H43L41 92H10L14 76Q15 73 20 72L36 68 37 64H15ZM60 55H72L57 74H67L70 64H81L78 74H85L83 83H76L74 92H63L65 83H46L48 74Z"/>
   </g>
 </svg>
 </template>
-<template data-name="出手" data-idea="两道上扬的弧线，像投篮时手腕的轻拨。">
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-7 -7 114 114" fill="#FFFFFF">
-  <path transform="rotate(7 50 50)" d="M1 68C31 61 15 9 77 9 41 23 78 68 1 68ZM23 91C71 76 45 32 99 32 73 42 98 91 23 91Z"/>
+<template data-name="托球" data-idea="篮球离开指尖的一刻。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-6 -6 112 112" fill="#FFFFFF">
+  <g transform="rotate(-30 57 31)">
+    <path d="M39 10.88A27 27 0 0 0 30.12 28.5H46Q45 18 39 10.88ZM43 7.91A27 27 0 0 1 71 7.91Q64 16 63 28.5H51Q50 16 43 7.91ZM75 10.88A27 27 0 0 1 83.88 28.5H68Q69 18 75 10.88Z"/>
+    <path d="M39 51.12A27 27 0 0 1 30.12 33.5H46Q45 44 39 51.12ZM43 54.09A27 27 0 0 0 71 54.09Q64 46 63 33.5H51Q50 46 43 54.09ZM75 51.12A27 27 0 0 0 83.88 33.5H68Q69 44 75 51.12Z"/>
+  </g>
+  <path d="M6 78Q15 67 15 52C14 44 19 40 20 30Q25 28 25 37Q23 50 36 57Q56 69 74 58L88 45Q92 40 94 45Q95 48 91 53L85 60 90 58Q97 56 92 63L78 72Q65 80 47 81L33 96Z"/>
+</svg>
+</template>
+<template data-name="半场" data-idea="从上方看球场，禁区和三分线围住篮球。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="1 5 98 98" fill="#FFFFFF">
+  <defs>
+    <mask id="outer">
+      <g fill="white">
+        <circle cx="50" cy="50" r="40"/>
+      </g>
+      <g fill="black">
+        <path d="M26 0H74V37A24 24 0 0 1 26 37Z"/>
+        <path fill="none" stroke="black" stroke-width="6" d="M0 27A50 50 0 0 0 100 27"/>
+      </g>
+    </mask>
+  </defs>
+  <path d="M0 0h100v100H0Z" mask="url(#outer)"/>
+  <g transform="translate(50 37) scale(0.46) translate(-50 -50)">
+    <defs>
+      <mask id="court-ball">
+        <g fill="white">
+          <circle cx="50" cy="50" r="40"/>
+        </g>
+        <g fill="black">
+          <g transform="rotate(-30 50 50)">
+            <path fill="none" stroke="black" stroke-width="8.5" d="M50 0V100M0 50H100M11 11Q56 50 11 89M89 11Q44 50 89 89"/>
+          </g>
+        </g>
+      </mask>
+    </defs>
+    <path d="M0 0h100v100H0Z" mask="url(#court-ball)"/>
+  </g>
 </svg>
 </template>
 <script>
@@ -132,7 +248,7 @@ const choices = document.getElementById('choices');
 const tones = document.querySelectorAll('[data-tone]');
 const vector = document.getElementById('vector');
 const icon = document.getElementById('icon');
-const letterFor = n => 'ABC'[n];
+const letterFor = n => 'ABCDEF'[n];
 const label = n => '<small>' + letterFor(n) + '</small>' + masters[n].dataset.name;
 
 masters.forEach((master, n) => {
@@ -148,7 +264,7 @@ function select(n, tone) {
   const style = getComputedStyle(document.body);
   const paint = style.getPropertyValue('--paint').trim();
   const base = style.getPropertyValue('--tile').trim();
-  const name = 'swish-' + letterFor(n) + '-' + tone;
+  const name = 'swish-hoops-' + letterFor(n) + '-' + tone;
   tones.forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.tone === tone);
     b.onclick = () => select(n, b.dataset.tone);
