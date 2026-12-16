@@ -13,6 +13,7 @@ export default {
       backgroundColor: '#000000',
     },
     ios: {
+      icon: './assets/brand/Swish.icon',
       supportsTablet: false,
       bundleIdentifier: 'com.taklip.swish',
       infoPlist: {
