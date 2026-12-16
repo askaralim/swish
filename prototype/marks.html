@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swish Insight · 标志提案</title>
+<style>
+* {box-sizing:border-box}
+body {
+  --bg:#0c0d10; --ink:#fafbfc; --secondary:#99a1af; --line:#292c32;
+  --active:#181b20; --tile:#090a0d; --paint:#229fff;
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+body[data-mode="orange"] {--paint:#ff7938}
+body[data-mode="white"] {--paint:#fff}
+body[data-mode="black"] {
+  --bg:#f5f6f8; --ink:#101216; --secondary:#59616b; --line:#dcdfe4;
+  --active:#e8ebef; --tile:#fff; --paint:#000;
+}
+main {max-width:1216px; margin:auto; padding:0 36px 40px}
+button,a {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button {background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible {outline:2px solid var(--paint);outline-offset:-3px}
+header,.tone,.exports,.line,.lockup,.mini {display:flex;align-items:center}
+header {height:88px;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1,h2,p {margin:0}
+h1 {font-size:18px;letter-spacing:-.5px}
+h1 span {font-size:14px;letter-spacing:1px;font-weight:500;color:var(--secondary);margin-left:16px}
+.tone {gap:22px}
+.tone button {font-size:14px;display:flex;align-items:center;gap:7px;min-height:44px;color:var(--secondary)}
+.tone button:before {content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 1px #80889352}
+.tone button[aria-pressed="true"] {color:var(--ink)}
+.tone button[aria-pressed="true"]:before {outline:1px solid var(--ink);outline-offset:3px}
+.layout {display:grid;grid-template-columns:2fr 1fr;gap:40px;padding-top:30px}
+#choices {display:grid;grid-template-columns:repeat(3,1fr);background:var(--line);gap:1px;align-self:start}
+#choices button {display:grid;position:relative;place-items:center;background:var(--bg);padding:clamp(20px,2.25vw,32px) 0 19px;gap:16px}
+#choices img {width:58%;height:auto;aspect-ratio:1}
+#choices span {color:var(--secondary);font-size:14px;letter-spacing:.5px}
+small {font:500 .92em/1.25 ui-monospace,"SF Mono",monospace;color:var(--secondary);letter-spacing:0;margin-right:10px}
+#choices button[aria-pressed="true"] {background:var(--active)}
+#choices button[aria-pressed="true"] span,#choices button[aria-pressed="true"] small {color:var(--ink)}
+#choices button[aria-pressed="true"]:before {content:"";position:absolute;right:14px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--paint)}
+@media(hover:hover) {#choices button:hover,a:hover {background:var(--active)}}
+aside {display:flex;flex-direction:column;gap:20px}
+.line {justify-content:space-between;gap:12px}
+h2 {font-size:24px;font-weight:650;letter-spacing:.3px}
+h2 small {font-size:.72em;vertical-align:2px}
+#idea {font-size:14px;margin-top:6px;color:var(--secondary);min-height:42px;text-wrap:pretty}
+#tile {width:100%;aspect-ratio:1.25;display:grid;place-items:center;background:#292f3a;border-radius:4px}
+body[data-mode="black"] #tile {background:#d7dce5}
+.app {width:60%;aspect-ratio:1;background:var(--tile);border-radius:23%;display:grid;place-items:center}
+.app img {width:85%}
+.specimen {padding:12px 0;min-height:64px;border-bottom:1px solid var(--line)}
+.lockup {gap:10px;font-size:22px;font-weight:700;letter-spacing:-.5px}
+.mini {gap:16px}
+.mini .app {width:60px;box-shadow:0 0 0 1px var(--line)}
+.note {font-size:12px;color:var(--secondary);white-space:nowrap}
+.exports {gap:12px;margin-top:auto}
+a {text-decoration:none;text-align:center;font-weight:600;flex:1;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:13px 0}
+@media(max-width:930px) {
+  main {padding:0 24px 30px} .layout {gap:24px;grid-template-columns:1.7fr 1fr}
+  aside {gap:14px} #choices span {font-size:13px} #choices img {width:65%}
+  .tone {gap:16px} .mini {gap:10px} #tile {aspect-ratio:1.45}
+}
+@media(max-width:740px) {
+  main {max-width:540px;padding:0 16px 24px}
+  header {height:auto;flex-wrap:wrap;gap:0;padding-top:14px}
+  h1 {font-size:17px} h1 span {font-size:13px;margin-left:10px}
+  .tone {justify-content:space-between;width:100%;padding:0 6px;margin:3px 0 5px}
+  .layout {grid-template-columns:1fr;gap:20px;padding-top:14px}
+  #choices button {padding:10px 0;gap:5px}
+  #choices button[aria-pressed="true"]:before {top:8px;right:8px;width:5px;height:5px}
+  #choices img {width:56%} #choices span {font-size:12px}
+  small {margin-right:6px} h2 {font-size:20px}
+  aside {display:grid;grid-template-columns:32% 1fr;gap:8px 14px;align-items:center}
+  #tile {grid-row:1/3;aspect-ratio:1} #tile .app {width:80%}
+  #idea {min-height:0;margin-top:2px;font-size:13px}
+  .specimen {grid-column:1/-1;min-height:50px;padding:8px 0}
+  .specimen:first-child {grid-column:2;border:0;min-height:0;padding:0}
+  .specimens {display:contents} .exports {grid-column:1/-1;margin-top:6px}
+}
+</style>
+</head>
+<body data-mode="blue">
+<main>
+  <header>
+    <h1>Swish Insight<span>标志提案</span></h1>
+    <div class="tone" role="group" aria-label="配色">
+      <button data-tone="blue" style="--dot:#229fff" aria-pressed="true">蓝白</button>
+      <button data-tone="orange" style="--dot:#ff7938" aria-pressed="false">橙白</button>
+      <button data-tone="white" style="--dot:#fff" aria-pressed="false">纯白</button>
+      <button data-tone="black" style="--dot:#000" aria-pressed="false">纯黑</button>
+    </div>
+  </header>
+  <div class="layout">
+    <div id="choices" role="group" aria-label="选择标志"></div>
+    <aside>
+      <div aria-live="polite">
+        <h2 id="caption"></h2>
+        <p id="idea"></p>
+      </div>
+      <div id="tile"><div class="app"><img alt="桌面图标放大预览"></div></div>
+      <div class="specimens">
+        <div class="line specimen"><div class="lockup"><img alt="" width="28">唰数据</div><span class="note">首页 · 28</span></div>
+        <div class="line specimen">
+          <div class="mini"><div class="app"><img alt="桌面图标"></div><img alt="" width="32"><img alt="" width="20"><img alt="" width="16"></div>
+          <span class="note">60 / 32 / 20 / 16</span>
+        </div>
+      </div>
+      <div class="exports"><a id="vector">透明 SVG</a><a id="icon">图标 PNG · 1024</a></div>
+    </aside>
+  </div>
+</main>
+
+<!-- Each master uses a 96-unit square. Only the two paint colors change. -->
+<template data-name="空心" data-idea="球落进篮圈，三束网线向右扬起。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <defs>
+    <mask id="net">
+      <circle cx="48" cy="32" r="25" fill="white"/>
+      <path d="M21 48 73 13M35 5Q56 22 57 43M17 20Q39 14 40 44" fill="none" stroke="black" stroke-width="4.5"/>
+    </mask>
+  </defs>
+  <path fill="#229FFF" d="M20 4h56v35H20z" mask="url(#net)"/>
+  <path fill="#FFFFFF" d="M8 44h80l-4 9H12zm10 14h13c7 16 23 23 40 21C53 95 26 83 18 58Zm20 0h14c2 6 8 11 15 14-14 1-24-4-29-14Zm21 0h19l-6 9q-9-2-13-9Z"/>
+</svg>
+</template>
+<template data-name="穿网" data-idea="用一颗实心球，勾出球网被撑开的弧度。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <path fill="#FFFFFF" d="M6 10h84l-4 10H10Zm8 15h12c4 20 10 31 14 41C26 58 16 43 14 25Zm19 0h14l4 16q-6 3-10 9-6-11-8-25Zm21 0h28l-7 13q-8-2-17 0Z"/>
+  <circle cx="66" cy="65" r="22" fill="#229FFF"/>
+</svg>
+</template>
+<template data-name="正中" data-idea="一颗圆点对准篮筐中心，网眼只留两排。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <path fill="#FFFFFF" d="M8 41h80l-4 9H12Zm8 14h13l10 13-7 8Zm20 0h24L48 70Zm31 0h13L64 76l-7-8Zm-31 26 7-9 5 7 5-7 7 9-4 5H40Z"/>
+  <circle cx="48" cy="21" r="15" fill="#229FFF"/>
+</svg>
+</template>
+<template data-name="快攻" data-idea="球缝向后延伸，收成三道尖锐的尾迹。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <defs>
+    <mask id="rush">
+      <path fill="white" d="M6 59 27 26a33 33 0 1 1 44 44L35 90l7-14-34 11 12-33Z"/>
+      <path fill="none" stroke="black" stroke-width="6" d="M4 93 82 11M40 4Q42 53 96 55M3 42Q58 39 58 94M63 1Q64 29 96 32"/>
+    </mask>
+  </defs>
+  <path fill="#229FFF" d="M0 0H96V96H0Z" mask="url(#rush)"/>
+</svg>
+</template>
+<template data-name="起跳" data-idea="一道上扬的弧线，将篮球托起。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96" fill="#229FFF">
+  <g transform="rotate(33 57 37)">
+    <path d="M37.5 15.54A29 29 0 0 0 28.16 34H45Q44 23 37.5 15.54ZM42.5 11.89A29 29 0 0 1 71.5 11.89Q64 21 63 34H51Q50 21 42.5 11.89ZM76.5 15.54A29 29 0 0 1 85.84 34H69Q70 23 76.5 15.54Z"/>
+    <path d="M37.5 58.46A29 29 0 0 1 28.16 40H45Q44 51 37.5 58.46ZM42.5 62.11A29 29 0 0 0 71.5 62.11Q64 53 63 40H51Q50 53 42.5 62.11ZM76.5 58.46A29 29 0 0 0 85.84 40H69Q70 51 76.5 58.46Z"/>
+  </g>
+  <path d="M11 27c2 35 35 58 70 38C51 112-12 77 11 27Z"/>
+</svg>
+</template>
+<template data-name="热手" data-idea="让篮球的一侧变成火焰。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <defs>
+    <mask id="flame">
+      <path fill="white" d="M9 51V29l14 8-3-30 L51 29 48 5 73 25C102 49 83 88 49 88 26 88 9 73 9 51Z"/>
+      <path d="M21 89 82 28M-1 42Q65 37 73 95M2 62Q42 48 52 96M38 4Q65 58 96 54" fill="none" stroke="black" stroke-width="5.8"/>
+    </mask>
+  </defs>
+  <path fill="#229FFF" d="M0 0H96V96H0Z" mask="url(#flame)"/>
+</svg>
+</template>
+<template data-name="半场" data-idea="转过 45° 的半场，圆点落在禁区。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96" fill="#229FFF">
+  <g transform="rotate(45 48 48)">
+    <path d="M10 60A40 40 0 1 1 86 60a38 38 0 0 0-76 0Z"/>
+    <path d="M16 72V60a32 32 0 0 1 64 0v12a40 40 0 0 1-16 12.66V59a16 16 0 0 0-32 0v25.66A40 40 0 0 1 16 72Z"/>
+    <circle cx="48" cy="59" r="9" fill="#FFFFFF"/>
+  </g>
+</svg>
+</template>
+<template data-name="弧线" data-idea="把投篮的弧线收进一个圆。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <defs>
+    <mask id="arcs">
+      <circle cx="48" cy="48" r="39" fill="white"/>
+      <path d="M-4 55Q24 19 78 15M9 92Q23 33 92 24M42 96Q47 47 94 48" fill="none" stroke="black" stroke-width="6"/>
+    </mask>
+  </defs>
+  <g mask="url(#arcs)">
+    <path fill="#229FFF" d="M0 0H96V96H0Z"/>
+    <path fill="#FFFFFF" d="M9 92Q23 33 92 24L96 96H0Z"/>
+  </g>
+</svg>
+</template>
+<template data-name="读秒" data-idea="四节比赛，最后一节留给指针。">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <path fill="#229FFF" d="M8.1 45A40 40 0 0 1 45 8.1v16.1A24 24 0 0 0 24.2 45ZM8.1 51h16.1A24 24 0 0 0 45 71.8v16.1A40 40 0 0 1 8.1 51ZM51 87.9V71.8A24 24 0 0 0 71.8 51h16.1A40 40 0 0 1 51 87.9Z"/>
+  <path fill="#FFFFFF" d="M42 38 81 15 58 54a11.66 11.66 0 1 1-16-16Z"/>
+</svg>
+</template>
+<script>
+const masters = [...document.querySelectorAll('template')];
+const choices = document.getElementById('choices');
+const tones = document.querySelectorAll('[data-tone]');
+const vector = document.getElementById('vector');
+const icon = document.getElementById('icon');
+const numberFor = n => String(n + 1).padStart(2, '0');
+const label = n => '<small>' + numberFor(n) + '</small>' + masters[n].dataset.name;
+
+masters.forEach((master, n) => {
+  const button = document.createElement('button');
+  button.innerHTML = '<img alt=""><span>' + label(n) + '</span>';
+  button.onclick = () => select(n, document.body.dataset.mode);
+  choices.append(button);
+});
+
+function select(n, tone) {
+  document.body.dataset.mode = tone;
+  const style = getComputedStyle(document.body);
+  const paint = style.getPropertyValue('--paint').trim();
+  const base = style.getPropertyValue('--tile').trim();
+  const name = 'swish-' + numberFor(n) + '-' + tone;
+  tones.forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.tone === tone);
+    b.onclick = () => select(n, b.dataset.tone);
+  });
+  masters.forEach((master, i) => {
+    const svg = master.innerHTML.trim().replaceAll('#229FFF', paint)
+      .replaceAll('#FFFFFF', tone === 'black' ? paint : '#ffffff');
+    const button = choices.children[i];
+    button.setAttribute('aria-pressed', i === n);
+    const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    if (button.firstChild.src !== src) button.firstChild.src = src;
+  });
+  const url = choices.children[n].firstChild.src;
+  document.querySelectorAll('aside img').forEach(img => img.src = url);
+  document.getElementById('caption').innerHTML = label(n);
+  document.getElementById('idea').textContent = masters[n].dataset.idea;
+  vector.download = name + '.svg';
+  vector.href = url;
+  icon.download = name + '-1024.png';
+  icon.removeAttribute('href');
+  const source = new Image();
+  source.onload = () => {
+    if (vector.href !== url) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1024;
+    const ctx = canvas.getContext('2d', {alpha: false});
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 1024, 1024);
+    ctx.drawImage(source, 77, 77, 870, 870);
+    icon.href = canvas.toDataURL();
+  };
+  source.src = url;
+}
+select(0, 'blue');
+</script>
+</body>
+</html>
