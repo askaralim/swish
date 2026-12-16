@@ -1,0 +1,24 @@
+{
+  "fill": { "solid": "srgb:0.00000,0.00000,0.00000,1.00000" },
+  "groups": [
+    {
+      "layers": [
+        { "image-name": "Type.png", "name": "Type" },
+        { "image-name": "Ball.png", "name": "Ball" }
+      ],
+      "lighting": "individual",
+      "shadow": { "kind": "neutral", "opacity": 0.3 },
+      "specular": true,
+      "translucency": { "enabled": true, "value": 0.12 }
+    },
+    {
+      "layers": [
+        { "image-name": "Net.png", "name": "Net" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.2 },
+      "specular": true,
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}

@@ -4,15 +4,16 @@ export default {
     slug: 'swish',
     version: '1.1.2',
     orientation: 'portrait',
-    icon: './assets/images/icon-swish-not-rounded.png',
+    icon: './assets/brand/swish.png',
     scheme: 'swish',
     userInterfaceStyle: 'automatic',
     splash: {
-      image: './assets/images/splash-icon.png',
+      image: './assets/brand/splash.png',
       resizeMode: 'contain',
       backgroundColor: '#000000',
     },
     ios: {
+      icon: './assets/brand/Swish.icon',
       supportsTablet: false,
       bundleIdentifier: 'com.taklip.swish',
       infoPlist: {
@@ -21,15 +22,16 @@ export default {
     },
     android: {
       adaptiveIcon: {
-        foregroundImage: './assets/images/android-icon-foreground.png',
-        monochromeImage: './assets/images/android-icon-monochrome.png',
+        backgroundColor: '#000000',
+        foregroundImage: './assets/brand/adaptive.png',
+        monochromeImage: './assets/brand/monochrome.png',
       },
       package: 'com.taklip.swish',
     },
     web: {
       bundler: 'metro',
       output: 'static',
-      favicon: './assets/images/favicon.png',
+      favicon: './assets/brand/favicon.png',
     },
     plugins: [
       'expo-router',
@@ -46,7 +48,7 @@ export default {
       [
         'expo-notifications',
         {
-          icon: './assets/images/icon-swish-not-rounded.png',
+          icon: './assets/brand/notification.png',
           color: '#1d9bf0',
         },
       ],

@@ -17,7 +17,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 }) => (
   <View style={[styles.header, { paddingTop: insetsTop + 6 }]}>
     <View style={styles.titleBlock}>
-      <Image source={require('../../assets/images/icon-swish-not-rounded.png')} style={styles.logo} />
+      <Image source={require('../../assets/brand/swish.png')} style={styles.logo} />
       <Text style={styles.title}>{title}</Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>

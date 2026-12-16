@@ -108,6 +108,7 @@ export function PlayerPerformanceCard({ cardWidth, player, gameStatusLabel, onPo
       <Shooting title="罚球" line={stats.freeThrows} />
       {hasBoards && <Text style={s.boards}>前场篮板  {stats.offensiveRebounds}　　 后场篮板  {stats.defensiveRebounds}</Text>}
       <View style={s.footer}>
+        <Image source={require('../../assets/brand/swish.png')} style={s.brandLogo} />
         <View style={s.identity}>
           <Text style={s.brand}>唰数据　Swish Insight</Text>
           <Text style={s.small}>swishinsight.com</Text>
@@ -148,6 +149,7 @@ const s = StyleSheet.create({
   percent: { textAlign: 'right', width: 58, fontSize: 13, fontVariant: ['tabular-nums'], color: COLORS.textMain, fontWeight: '600' },
   boards: { marginTop: 9, fontSize: 12, color: COLORS.muted, textAlign: 'center' },
   footer: { marginTop: 16, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, flexDirection: 'row', alignItems: 'center' },
+  brandLogo: { width: 36, height: 36, borderRadius: 8, marginRight: 10 },
   brand: { fontWeight: '800', color: COLORS.textMain, fontSize: 14 },
   qr: { borderRadius: 6, backgroundColor: COLORS.textMain, padding: 5 },
 });
