@@ -22,7 +22,7 @@ export default {
     },
     android: {
       adaptiveIcon: {
-        backgroundColor: '#0D1018',
+        backgroundColor: '#000000',
         foregroundImage: './assets/brand/adaptive.png',
         monochromeImage: './assets/brand/monochrome.png',
       },
