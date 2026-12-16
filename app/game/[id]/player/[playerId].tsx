@@ -64,8 +64,11 @@ export default function PlayerGamePerformanceScreen() {
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
 
-  const { cards, toggle } = useSavedCards();
+  const { cards, setSaved } = useSavedCards();
   const saved = cards.data?.find(c => c.gameId === id && c.player.athleteId === playerId);
+  // Keep this screen readable when a saved performance is unbookmarked offline.
+  const [removed, setRemoved] = useState<typeof saved>();
+  const snapshot = saved ?? (removed?.gameId === id && removed.player.athleteId === playerId ? removed : undefined);
   const { data: game, isLoading, isError, refetch } = useQuery({
     queryKey: ['gameDetail', id],
     queryFn: () => fetchGameDetail(id),
@@ -76,7 +79,7 @@ export default function PlayerGamePerformanceScreen() {
   const playerStats = useMemo(() => findPlayerStats(game, playerId), [game, playerId]);
 
   const cardData: PlayerPerformanceCardData | null = useMemo(() => {
-    if (!playerStats) return saved?.player ?? null;
+    if (!playerStats) return snapshot?.player ?? null;
     return {
       athleteId: playerId,
       name: playerStats.name,
@@ -103,14 +106,14 @@ export default function PlayerGamePerformanceScreen() {
         fouls: playerStats.stats.fouls,
       },
     };
-  }, [playerStats, playerId, saved]);
+  }, [playerStats, playerId, snapshot]);
 
   const gameStatusLabel = useMemo(() => {
-    if (!game) return saved?.status ?? '';
+    if (!game) return snapshot?.status ?? '';
     if (game.gameStatus === 3) return [game.gameEtFormatted?.date, game.homeTeam?.periods?.length > 4 ? '加时完场' : '已结束'].filter(Boolean).join(' · ');
     if (game.gameStatus === 2) return '直播中';
     return game.gameStatusText?.toUpperCase() ?? '';
-  }, [game, saved]);
+  }, [game, snapshot]);
 
   useEffect(() => {
     if (playerStats) {
@@ -194,7 +197,7 @@ export default function PlayerGamePerformanceScreen() {
     }
   };
 
-  if (isLoading && !saved) {
+  if ((isLoading || cards.isPending) && !snapshot && !playerStats) {
     return (
       <View style={styles.container}>
         <View style={{ backgroundColor: COLORS.bg, paddingTop: insets.top }}>
@@ -290,8 +293,11 @@ export default function PlayerGamePerformanceScreen() {
         />
 
         <View style={styles.actions}>
-          {(game?.gameStatus === 3 || saved) && <TouchableOpacity style={styles.detailLink}
-            disabled={!cards.data} onPress={() => toggle({ gameId: id, player: cardData, status: gameStatusLabel })}>
+          {(game?.gameStatus === 3 || snapshot) && <TouchableOpacity style={styles.detailLink}
+            disabled={!cards.data} onPress={() => {
+              if (saved) setRemoved(saved);
+              setSaved({ gameId: id, player: cardData, status: gameStatusLabel }, !saved);
+            }}>
             <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={COLORS.accent} />
             <Text style={styles.detailLinkText}>{saved ? '已收藏' : '收藏'}</Text>
           </TouchableOpacity>}

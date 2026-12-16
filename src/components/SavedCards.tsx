@@ -11,23 +11,30 @@ export type SavedCard = {
 
 const key = 'swish.performance.v1';
 const queryKey = [key];
-let pending = Promise.resolve();
+let pending = Promise.resolve(false);
 
 export function useSavedCards() {
   const client = useQueryClient();
   const cards = useQuery<SavedCard[]>({
-    queryKey, staleTime: Infinity, gcTime: Infinity,
+    queryKey, networkMode: 'always', staleTime: Infinity, gcTime: Infinity,
     queryFn: async () => JSON.parse(await AsyncStorage.getItem(key) ?? '[]'),
   });
-  function toggle(card: SavedCard) {
-    if (!cards.data) return;
+  function setSaved(card: SavedCard, selected: boolean, position = 0) {
+    if (!cards.data) return Promise.resolve(false);
     pending = pending.then(async () => {
       const current = client.getQueryData<SavedCard[]>(queryKey) ?? [];
-      const rest = current.filter(c => c.gameId !== card.gameId || c.player.athleteId !== card.player.athleteId);
-      const next = rest.length === current.length ? [card, ...rest] : rest;
+      const next = current.filter(c => c.gameId !== card.gameId || c.player.athleteId !== card.player.athleteId);
+      const saved = next.length !== current.length;
+      if (selected === saved) return false;
+      if (selected) next.splice(position, 0, card);
       await AsyncStorage.setItem(key, JSON.stringify(next));
       client.setQueryData(queryKey, next);
-    }).catch(() => Alert.alert('收藏未更新，请重试'));
+      return true;
+    }).catch(() => {
+      Alert.alert('收藏未更新，请重试');
+      return false;
+    });
+    return pending;
   }
-  return { cards, toggle };
+  return { cards, setSaved };
 }

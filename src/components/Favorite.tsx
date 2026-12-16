@@ -7,11 +7,11 @@ import { COLORS } from '../constants/theme';
 export type Favorite = { kind: 'player' | 'team'; id: string; name: string; teamAbbreviation?: string };
 const key = 'swish.favorites.v1';
 const queryKey = [key];
-let writes = Promise.resolve();
+let writes = Promise.resolve(false);
 
 export function useFavorites() {
   return useQuery<Favorite[]>({
-    queryKey,
+    queryKey, networkMode: 'always',
     queryFn: async () => JSON.parse((await AsyncStorage.getItem(key)) || '[]'),
     staleTime: Infinity,
     gcTime: Infinity,
@@ -20,15 +20,23 @@ export function useFavorites() {
 
 export function useSetFavorite() {
   const client = useQueryClient();
-  return (item: Favorite, selected: boolean) => {
+  return (item: Favorite, selected: boolean | 'first', restoreAt?: number) => {
     const matches = (x: Favorite) => x.kind === item.kind && x.id === item.id;
     writes = writes.then(async () => {
       const current = client.getQueryData<Favorite[]>(queryKey);
-      if (!current || current.some(matches) === selected) return;
-      const next = selected ? [...current, item] : current.filter(x => !matches(x));
+      if (!current) return false;
+      const exists = current.some(matches);
+      if (selected === 'first' ? !exists : exists === selected) return false;
+      const next = current.filter(x => !matches(x));
+      if (selected) next.splice(selected === 'first' ? 0 : restoreAt ?? next.length, 0, item);
       await AsyncStorage.setItem(key, JSON.stringify(next));
       client.setQueryData(queryKey, next);
-    }).catch(() => Alert.alert('无法保存关注，请重试'));
+      return true;
+    }).catch(() => {
+      Alert.alert('无法保存关注，请重试');
+      return false;
+    });
+    return writes;
   };
 }
 

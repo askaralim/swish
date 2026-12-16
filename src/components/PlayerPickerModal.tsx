@@ -35,18 +35,23 @@ function normalized(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s.'’-]/g, '');
 }
 
-export function TeamGrid({ teams, followed, onSelect }: {
+export function TeamGrid({ teams, followed, onSelect, managing }: {
   teams: Team[];
   followed: Set<string>;
+  managing?: boolean;
   onSelect: (team: Team) => void;
 }) {
   return <View style={s.grid}>
     {teams.map(t => (
       <TouchableOpacity key={t.abbreviation} style={s.team} accessibilityRole="button"
+        accessibilityState={managing ? { selected: followed.has(t.abbreviation) } : undefined}
         accessibilityLabel={'选择' + (t.nameZhCN || t.abbreviation)} onPress={() => onSelect(t)}>
         <View>
           <Image source={getTeamImage(t.abbreviation)} resizeMode="contain" style={s.logo} />
-          {followed.has(t.abbreviation) && <Ionicons name="star" size={12} color={COLORS.accent} style={s.star} />}
+          {managing && followed.has(t.abbreviation) && <View style={s.checked}>
+            <Ionicons name="checkmark" size={13} color="white" />
+          </View>}
+          {!managing && followed.has(t.abbreviation) && <Ionicons name="star" size={12} color={COLORS.accent} style={s.star} />}
         </View>
         <Text style={s.teamName} numberOfLines={1} adjustsFontSizeToFit>{t.nameZhCN || t.abbreviation}</Text>
       </TouchableOpacity>
@@ -156,6 +161,7 @@ function Picker({ title, adding, onClose, onSelectPlayer, selectedPlayer1Id, sel
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }}
         keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" ListHeaderComponent={header}
         ListEmptyComponent={list.isLoading ? <ActivityIndicator style={s.empty} color={COLORS.accent} />
+          : list.isPaused && !list.data ? <Text style={s.empty}>联网后可加载{team ? '阵容' : '球队'}</Text>
           : list.isError ? <ErrorState message={team ? '阵容加载失败' : '球队加载失败'} onRetry={() => list.refetch()} />
           : team || !teamsToShow.length ? <Text style={s.empty}>{team ? '暂无可选球员' : '没有匹配结果'}</Text> : undefined}
         renderItem={({ item }) => {
@@ -188,12 +194,14 @@ const s = StyleSheet.create({
   input: { flex: 1, height: 44, color: COLORS.textMain, fontSize: 16 },
   section: { fontSize: 14, color: COLORS.muted, fontWeight: '600', marginTop: 20, marginBottom: 8 },
   shortcuts: { gap: 8 },
-  shortcut: { maxWidth: 175, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, padding: 6, paddingRight: 14, backgroundColor: COLORS.card },
+  shortcut: { maxWidth: 260, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, padding: 6, paddingRight: 14, backgroundColor: COLORS.card },
   shortcutName: { color: COLORS.textMain, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   smallFace: { width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.divider },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   team: { alignItems: 'center', width: '20%', paddingVertical: 10, gap: 6 },
   logo: { width: 37, height: 37 },
+  checked: { position: 'absolute', right: -8, bottom: -2, backgroundColor: COLORS.accent, borderRadius: 10,
+    borderWidth: 2, borderColor: COLORS.bg, width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   star: { position: 'absolute', right: -7, top: -1 },
   teamName: { fontSize: 13, fontWeight: '600', color: COLORS.textMain },
   person: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.divider },
