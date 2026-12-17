@@ -15,17 +15,6 @@ import { fetchTranslatedNewsDetail } from '../../src/services/api';
 import { COLORS } from '../../src/constants/theme';
 import { ErrorState } from '../../src/components/ErrorState';
 
-interface NewsArticle {
-  id: string;
-  author?: string;
-  authorAvatar?: string;
-  title: string;
-  content: string;
-  publishedAt: string;
-  publishedTime: string;
-  images: string[];
-}
-
 export default function NewsDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -41,14 +30,12 @@ export default function NewsDetailScreen() {
   const header = <DetailScreenHeader paddingTop={insets.top} onBack={goBackToNewsList}
     center={<Text style={styles.headerTitle}>新闻详情</Text>} />;
 
-  const { data, isLoading, error, refetch } = useQuery<{ data: NewsArticle }>({
+  const { data: article, isLoading, error, refetch } = useQuery({
     queryKey: ['newsDetail', id],
     queryFn: () => fetchTranslatedNewsDetail(id!),
     enabled: !!id,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
-
-  const article = (data as any)?.data ?? data;
 
   if (isLoading) {
     return (
@@ -102,7 +89,7 @@ export default function NewsDetailScreen() {
           </View>
         )}
 
-        <Text style={styles.content}>{article.content}</Text>
+        {!!article.content && article.content !== article.title && <Text style={styles.content}>{article.content}</Text>}
       </ScrollView>
     </View>
   );

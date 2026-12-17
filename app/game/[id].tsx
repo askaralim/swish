@@ -1,3 +1,4 @@
+import { WinProbability, type WinPoint } from '../../src/components/WinProbability';
 import { PlayerPortrait } from '@/src/components/PlayerPortrait';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -119,6 +120,7 @@ interface Injury {
 }
 
 interface GameDetail {
+  winProbability?: WinPoint[];
   gameId: string;
   date?: string;
   gameDate?: string;
@@ -201,7 +203,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     queryKey: ['gameSummary', id],
     queryFn: () => fetchGameSummary(id),
     enabled: game?.gameStatus === 3,
-    staleTime: 300000,
+    staleTime: 60000,
   });
 
   const { data: teamStatsAway, isLoading: isLoadingAway, isError: isErrorAway } = useQuery({
@@ -256,10 +258,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
 
   const { homeTeam, awayTeam } = game;
   const teams = [awayTeam, homeTeam];
-  const summary: string = teams.reduce((text: string, team) => {
-    if (!team.nameZhCN || !team.name) return text;
-    return text.replaceAll(`${team.city} ${team.name}`, team.nameZhCN).replaceAll(team.name, team.nameZhCN);
-  }, summaryData?.summary || '');
   const isScheduled = Number(game.gameStatus) === 1 || Number(game.gameStatus) === 6;
   const isFinished = Number(game.gameStatus) === 3;
   const periods = Array.from({ length: Math.max(4, awayTeam.periods?.length ?? 0, homeTeam.periods?.length ?? 0) }, (_,i) => i+1);
@@ -267,8 +265,6 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const verified = isFinished && teams.every(team =>
     periods.every(n => Number.isFinite(points(team, n))) &&
     periods.reduce((total, n) => total + Number(points(team, n)), 0) === Number(team.score));
-  const winner = Number(awayTeam.score) > Number(homeTeam.score) ? 0 : 1;
-  const loser = 1 - winner;
   // Only show period-end leads when the period totals reconcile with the final score.
   let lead = 0;
   const margins = verified ? periods.map(n => {
@@ -276,22 +272,8 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
     return lead;
   }) : [];
 
-  // Legacy summaries can attribute fewer turnovers to the winner even when the totals disagree.
-  const totals = game.boxscore?.teamStatistics;
-  const turnovers = teams.map(team => [totals?.team1, totals?.team2]
-    .find(row => row?.teamAbbreviation === team.abbreviation)?.turnovers);
-  const moreTurnovers = turnovers.every(Number.isFinite) && turnovers[winner] > turnovers[loser];
-  const win = teams[winner], loss = teams[loser];
-  const final = `${win.nameZhCN}${win.score}比${loss.score}击败${loss.nameZhCN}。`;
-  // Only strip the standalone result, never a play that happens to end with the score.
-  const sentences = (summary.trim().match(/[^。！？]+[。！？]?/g) || []).filter(sentence => {
-    if (sentence === final || sentence === `最终，${final}`) return false;
-    return !(moreTurnovers && win.nameZhCN && sentence.startsWith(win.nameZhCN) &&
-      /失误(?:比[^，。]+)?(?:更少|少了?\d+次)|失误控制更好/.test(sentence));
-  });
-  const recap = sentences.join('');
-  const collapsible = recap.length > 135 && sentences.length > 2;
-  const preview = collapsible && !expanded ? sentences.slice(0, 2).join('') : recap;
+  const recap = summaryData?.summary?.trim() ?? '';
+  const collapsible = recap.length > 135 || recap.split('\n').length > 5;
   const standouts = teams.flatMap((team, index) => {
     const box = game.boxscore?.teams?.find(row => row.homeAway === (index ? 'home' : 'away'));
     if (!box) return [];
@@ -617,16 +599,21 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       {isScheduled && renderSeasonSeries()}
       {isScheduled && renderInjuries()}
 
+      {!isScheduled && game.winProbability && game.winProbability.length >= 2 && (
+        <WinProbability points={game.winProbability} final={isFinished} periods={periods.length}
+          away={awayTeam.nameZhCN || awayTeam.abbreviation} home={homeTeam.nameZhCN || homeTeam.abbreviation} />
+      )}
+
       {isFinished && (isLoadingSummary || !!recap) && (
         <View style={styles.recap}>
           <View style={styles.recapHeading}>
-            <Text style={styles.sectionHeader}>{summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾'}</Text>
+            <Text style={[styles.sectionHeader, { flexShrink: 1, marginRight: 12 }]}>{summaryData?.title?.trim() || (summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾')}</Text>
             {collapsible && <TouchableOpacity hitSlop={10} accessibilityRole="button"
               accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
               <Text style={styles.more}>{expanded ? '收起' : '展开'}</Text>
             </TouchableOpacity>}
           </View>
-          {isLoadingSummary ? <Skeleton width="90%" height={18} /> : <Text style={styles.aiText}>{preview}</Text>}
+          {isLoadingSummary ? <Skeleton width="90%" height={18} /> : <Text style={styles.aiText} numberOfLines={collapsible && !expanded ? 5 : undefined}>{recap}</Text>}
         </View>
       )}
 

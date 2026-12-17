@@ -11,43 +11,12 @@ import {
 } from 'react-native';
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { fetchTranslatedNews, RateLimitError } from '../../src/services/api';
+import { fetchTranslatedNews, RateLimitError, type NewsArticle, type TranslatedNewsResponse } from '../../src/services/api';
 import { COLORS } from '../../src/constants/theme';
 import { ErrorState } from '../../src/components/ErrorState';
 import { DetailScreenHeader } from '../../src/components/DetailScreenHeader';
 import { goBackOrReplace } from '../../src/utils/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-interface NewsArticle {
-  id: string;
-  author?: string;
-  authorAvatar?: string;
-  title: string;
-  content: string;
-  publishedAt: string;
-  publishedTime: string;
-  images: string[];
-}
-
-interface TranslatedNewsResponse {
-  success: boolean;
-  data: {
-    articles: NewsArticle[];
-  };
-  meta: {
-    version: string;
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-      hasMore: boolean;
-      nextPage: number | null;
-      prevPage: number | null;
-    };
-  };
-  timestamp: string;
-}
 
 export default function NewsScreen() {
   const insets = useSafeAreaInsets();
@@ -82,7 +51,7 @@ export default function NewsScreen() {
 
   const allArticles = useMemo(() => {
     const raw =
-      data?.pages.flatMap((page) => (page as TranslatedNewsResponse).data?.articles || []) ?? [];
+      data?.pages.flatMap((page) => page.data?.articles || []) ?? [];
     const seen = new Set<string>();
     return raw.filter((a) => {
       if (seen.has(a.id)) return false;

@@ -195,7 +195,9 @@ export async function fetchGameDetail(gameId: string) {
   return apiGet(`/api/v1/nba/games/${gameId}`);
 }
 
-export async function fetchGameSummary(gameId: string) {
+export type GameSummary = { summary: string; source: string; generatedAt?: string; title?: string };
+
+export async function fetchGameSummary(gameId: string): Promise<GameSummary> {
   return apiGet(`/api/v1/nba/games/${gameId}/summary`);
 }
 
@@ -275,19 +277,36 @@ export async function fetchPlayerStats(params: {
   );
 }
 
-/**
- * Fetch translated NBA news articles (v2 API)
- */
+export type NewsArticle = {
+  id: string;
+  author?: string | null;
+  authorAvatar?: string | null;
+  title: string;
+  content: string;
+  publishedAt?: string | null;
+  publishedTime?: string | null;
+  images?: string[];
+};
+
+export type TranslatedNewsResponse = {
+  data: {
+    articles: NewsArticle[];
+    // Omitted on older servers. An explicit empty list hides the home feed.
+    headlines?: Pick<NewsArticle, 'id' | 'author' | 'title' | 'publishedTime'>[];
+  };
+  meta: { pagination: { hasMore: boolean; nextPage: number | null } };
+};
+
 export async function fetchTranslatedNews(params: {
   page?: number;
   limit?: number;
   sort?: string;
-} = {}) {
-  const { page = 1, limit = 20, sort = 'published_at:desc' } = params;
+} = {}): Promise<TranslatedNewsResponse> {
+  const { page = 1, limit = 20, sort } = params;
   return apiGet('/api/v2/nba/translated-news', { page, limit, sort }, true);
 }
 
-export async function fetchTranslatedNewsDetail(articleId: string) {
+export async function fetchTranslatedNewsDetail(articleId: string): Promise<NewsArticle> {
   return apiGet(`/api/v2/nba/translated-news/${articleId}`);
 }
 

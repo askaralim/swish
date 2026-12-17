@@ -7,7 +7,7 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 ## Features
 
 - **Home** shows up to ten performances from finished games, five at first. Each row opens a game card or a same-season comparison. All future matchups remain visible.
-- **Games** show a pinned score, pre-game injuries and matchups, a post-game recap, period leads, top players and team box scores. Live game details refresh every 15 seconds.
+- **Games** show a pinned score, pre-game injuries and matchups, win probability, a post-game recap, period leads, top players and team box scores. Live game details refresh every 15 seconds.
 - **Teams** have conference standings, a five-game margin chart, a schedule and a sortable roster.
 - **Players** have a five-game comparison against their season averages, a log, career stats and a profile. Tap a game in the chart to open its performance card.
 - **Rankings** use the current day in China independently of the home feed. Season categories are separate. GIS adds the win bonus only at the final.
@@ -19,6 +19,20 @@ A premium NBA statistics app for iOS, built with React Native and Expo. Focused 
 - Network resilience via `NetInfo` for offline/online recovery.
 - Dark-first design with consistent motion and layout.
 - Private backend (`nba-stats-api`) for data aggregation.
+
+## Content updates without a client release
+
+Keep the existing `{ success, data, meta }` responses and stable IDs. Sources, ranking, translation, model choice and editorial revisions can change on the server within these fields. New media types or interactions still need app support.
+
+| Endpoint | Client behavior |
+| --- | --- |
+| `/api/v2/nba/translated-news` | Preserve `data.articles` order and `meta.pagination.hasMore` / `nextPage`. On light pre-game days, optional `data.headlines` selects up to three home stories. An empty array hides the section. Omit the field for the legacy filtered selection. |
+| `/api/v2/nba/translated-news/:id` | Return the same article ID, plain-text `title` and `content`, optional `author`, `authorAvatar`, `publishedTime` and `images` (HTTPS URL array). The feed shows the first image and the detail shows all. Use a new image URL when replacing a cached asset. |
+| `/api/v1/nba/todayTopPerformers?date=YYYYMMDD&scope=briefs` | Match each `data.performers[].insight` by both `competitionId` and player `id`. Missing text leaves the stats and comparison available. Pull to refresh reloads briefs. |
+| `/api/v1/nba/games/:id/summary` | Finals only. Show `data.summary` as plain text with optional heading `data.title` or a label based on `data.source`. Long text expands in place. |
+| `/api/v1/nba/games/:id` | Optional `data.recapTitle` overrides the home highlight. Optional `data.winProbability` contains ordered tuples `[period, secondsLeft, homeProbability, awayScore, homeScore]` with home probability from 0 to 1. Press and drag to inspect. Scheduled games and fewer than two points hide the chart. |
+
+Changing a prompt does not replace an existing story. Publish the updated record and invalidate the affected server cache (including `game_summary_<id>` for a revised recap). Verify the response after a refresh or reopening once client caches expire. No extra request is made for the chart.
 
 ## Tech Stack
 

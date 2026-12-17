@@ -15,28 +15,6 @@ import { COLORS } from '../../src/constants/theme';
 import { apiGet, fetchGameDetail, fetchTranslatedNews, getChineseDate, RateLimitError } from '../../src/services/api';
 import { getTeamImage } from '../../src/utils/teamImages';
 
-function starInsight(stats: Star['stats']) {
-  const { points, rebounds, assists, steals, blocks, turnovers } = stats;
-  const doubles = [points, rebounds, assists, steals, blocks].filter(n => Number(n) >= 10).length;
-  const [threes, attempts] = String(stats.threePointers).split('-').map(Number);
-  if (Number(points) >= 10 && Number(rebounds) >= 10 && Number(assists) >= 7 && Number(assists) < 10)
-    return `再有${10 - Number(assists)}次助攻就能拿到三双。`;
-  if (Number(steals) >= 3 && Number(blocks) >= 3) return `防守端贡献${steals}次抢断和${blocks}次盖帽。`;
-  if (doubles >= 3) return '三项数据上双，拿下三双。';
-  const [made, shots] = String(stats.fieldGoals).split('-').map(Number);
-  if (threes >= 4 && attempts >= threes && shots > attempts && made >= threes)
-    return `三分球${attempts}投${threes}中，两分球${shots-attempts}投${made-threes}中。`;
-  if (threes >= 5 && attempts >= threes) return `三分球${attempts}投${threes}中，外线拿下${threes * 3}分。`;
-  if (Number(assists) >= 8 && Number(turnovers) <= 1 && turnovers != null)
-    return `送出${assists}次助攻，${Number(turnovers) === 0 ? '没有失误' : '仅有1次失误'}。`;
-  if (Number(blocks) >= 3) return `送出${blocks}次封盖，抢下${rebounds}个篮板。`;
-  if (Number(steals) >= 3) return `完成${steals}次抢断，另有${assists}次助攻。`;
-  if (Number(assists) >= 10) return `送出${assists}次助攻，直接为队友创造至少${Number(assists)*2}分。`;
-  if (Number(rebounds) >= 12) return `抢下${rebounds}个篮板，${doubles === 2 ? '收获两双' : '另有' + assists + '次助攻'}。`;
-  if (shots >= made && made > 0) return `${shots}投${made}中，命中率${Math.round(made / shots * 100)}%。`;
-  return `贡献${points ?? '—'}分、${rebounds ?? '—'}篮板和${assists ?? '—'}助攻。`;
-}
-
 type Side = { periods?: { score: number }[] };
 
 function recapTitle(game: Game, detail?: { awayTeam: Side; homeTeam: Side }) {
@@ -70,16 +48,18 @@ export default function HomeScreen() {
   const title = offset === 0 ? '今日' : offset === -1 ? '昨日' : offset === 1 ? '明日' : `${day.getMonth()+1}/${day.getDate()}`;
   const finals = games.filter(g => g.gameStatus === 3);
   const showHeadlines = usePathname() === '/' && offset === 0 && !!schedule.data && !hasFinal && games.length <= 3;
-  const headlines = useQuery<{ data: { articles: { id: string; title: string; author?: string; publishedTime: string }[] } }>({
+  const headlines = useQuery({
     queryKey: ['translatedNews', 'headlines'],
     queryFn: () => fetchTranslatedNews({ limit: 12 }),
     enabled: showHeadlines,
     staleTime: 5 * 60000,
     retry: false,
   });
-  const stories = showHeadlines ? (headlines.data?.data?.articles ?? [])
-    .filter(story => story.title && !/梦幻篮球|投注|博彩|盘口|赔率|fantasy|betting/i.test(story.title))
-    .slice(0, 3) : [];
+  const feed = headlines.data?.data;
+  // The server can curate the home feed independently of the paginated list.
+  const selection = feed?.headlines ?? feed?.articles?.filter(story =>
+    !/梦幻篮球|投注|博彩|盘口|赔率|fantasy|betting/i.test(story.title));
+  const stories = showHeadlines ? (selection ?? []).filter(story => story.title).slice(0, 3) : [];
   const stars = performers
     .filter(p => finals.some(g => String(g.gameId) === String(p.competitionId)) && Number.isFinite(Number(p.gis)))
     .sort((a, b) => b.gis - a.gis)
@@ -91,7 +71,7 @@ export default function HomeScreen() {
     enabled: !!featured,
     staleTime: 5 * 60000,
   });
-  const { data: notes } = useQuery<{ performers: (Star & { insight?: string })[] }>({
+  const notes = useQuery<{ performers: { id: string; competitionId: string; insight?: string }[] }>({
     queryKey: ['starBriefs', date, stars.map(p => [p.competitionId, p.id, p.stats])],
     queryFn: ({ signal }) => apiGet('/api/v1/nba/todayTopPerformers', { date, scope: 'briefs' }, false, signal),
     enabled: stars.length > 0,
@@ -114,7 +94,8 @@ export default function HomeScreen() {
   }
   const refresh = () => {
     setToday(getChineseDate());
-    return Promise.all([schedule.refetch(), ranking.isEnabled && ranking.refetch(), showHeadlines && headlines.refetch()]);
+    return Promise.all([schedule.refetch(), ranking.isEnabled && ranking.refetch(),
+      notes.isEnabled && notes.refetch(), showHeadlines && headlines.refetch()]);
   };
   const pullToRefresh = async () => {
     setRefreshing(true);
@@ -155,8 +136,8 @@ export default function HomeScreen() {
           <View style={s.panel}>
             {stars.slice(0, expanded ? 10 : 5).map((p,i) => {
               const first = i === 0;
-              const note = notes?.performers.find(n => String(n.id) === String(p.id) &&
-                String(n.competitionId) === String(p.competitionId))?.insight || starInsight(p.stats);
+              const note = notes.data?.performers?.find(n => String(n.id) === String(p.id) &&
+                String(n.competitionId) === String(p.competitionId))?.insight?.trim();
               return <View key={p.id} style={[s.entry, first && s.active]}>
                 {first && <LinearGradient colors={['#372A1E', COLORS.card]} start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
@@ -173,8 +154,8 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                   <FavoriteButton kind="player" id={String(p.id)} name={p.name} teamAbbreviation={p.teamAbbreviation} />
                 </View>
-                <View style={s.row}>
-                  <Text style={s.insight}>{note}</Text>
+                <View style={[s.row, !note && { justifyContent: 'flex-end' }]}>
+                  {!!note && <Text style={s.insight}>{note}</Text>}
                   <TouchableOpacity style={s.compare} accessibilityLabel={`对比${p.name}的赛季数据`} onPress={() => setCompare(p)}>
                     <Ionicons name="git-compare-outline" size={15} color={COLORS.accent} />
                     <Text style={s.link}>对比</Text>
@@ -205,7 +186,7 @@ export default function HomeScreen() {
                   <Text style={s.kicker}>{title}回看</Text>
                   <Ionicons name="arrow-up-outline" size={19} color={COLORS.textMain} style={{ transform: [{ rotate: '45deg' }] }} />
                 </View>
-                <Text style={s.heroName}>{recapTitle(g, detail)}</Text>
+                <Text style={s.heroName}>{detail?.recapTitle?.trim() || recapTitle(g, detail)}</Text>
                 <Text style={s.meta}>{stars[0].name} · {stars[0].stats.points}分 {stars[0].stats.rebounds}板 {stars[0].stats.assists}助</Text>
               </View>}
               <Score game={g} watched={watched(g)} />
