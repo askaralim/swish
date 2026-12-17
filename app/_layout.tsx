@@ -114,7 +114,7 @@ function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="fullgames" />
-          <Stack.Screen name="game/[id]" />
+          <Stack.Screen name="game/[id]" options={{ fullScreenGestureEnabled: false }} />
           <Stack.Screen name="game/[id]/player/[playerId]" />
           <Stack.Screen name="player/[id]" />
           <Stack.Screen name="playerComparison/[id1]/[id2]" />
