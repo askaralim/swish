@@ -73,7 +73,7 @@ function DailyBoard({ search }: { search: boolean }) {
     const score = value(p, metric);
     return {
       id: String(p.id), game: p.competitionId, name: p.name, headshot: p.headshot, team: p.teamNameZhCN || p.teamAbbreviation, abbr: p.teamAbbreviation,
-      sub: opponent ? `对${opponent.nameZhCN || opponent.abbreviation} · ${game?.gameStatus === 2 ? '进行中' : '完场'}` : '',
+      sub: opponent ? `对${opponent.nameZhCN || opponent.abbreviation} · ${game?.gameStatus === 2 ? '进行中' : '完赛'}` : '',
       score: metric === 'gis' ? score.toFixed(1) : String(score),
       rank: ranks.get(score) ?? 0,
     };

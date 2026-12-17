@@ -89,7 +89,7 @@ export function DayPicker({ onChange }: { onChange?: (offset: number) => void })
 }
 
 export function gameTime(game: Game) {
-  if (game.gameStatus === 3) return game.isOvertime ? '加时完场' : '完场';
+  if (game.gameStatus === 3) return game.isOvertime ? '加时完赛' : '完赛';
   if (game.gameStatus === 1) return game.gameEtFormatted?.time || '待定';
   if (game.gameStatus === 6) return '延期';
   const period = game.period || 0;

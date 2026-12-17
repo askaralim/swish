@@ -110,7 +110,7 @@ export default function PlayerGamePerformanceScreen() {
 
   const gameStatusLabel = useMemo(() => {
     if (!game) return snapshot?.status ?? '';
-    if (game.gameStatus === 3) return [game.gameEtFormatted?.date, game.homeTeam?.periods?.length > 4 ? '加时完场' : '已结束'].filter(Boolean).join(' · ');
+    if (game.gameStatus === 3) return [game.gameEtFormatted?.date, game.homeTeam?.periods?.length > 4 ? '加时完赛' : '已结束'].filter(Boolean).join(' · ');
     if (game.gameStatus === 2) return '直播中';
     return game.gameStatusText?.toUpperCase() ?? '';
   }, [game, snapshot]);

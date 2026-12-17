@@ -181,7 +181,7 @@ export default function TeamDetailScreen() {
         <Text style={s.caption}>{g.venue}场{g.live ? '  ·  ' + g.period : ''}</Text>
       </View>
       {g.margin != null && <Text style={[s.result, { color: g.margin > 0 ? COLORS.win : COLORS.loss }]}>{g.margin > 0 ? '胜' : '负'}</Text>}
-      <Text style={[s.score, g.live && { color: COLORS.live }]}>{g.score ?? (g.delayed ? '延期' : g.final ? '完场' : g.time)}</Text>
+      <Text style={[s.score, g.live && { color: COLORS.live }]}>{g.score ?? (g.delayed ? '延期' : g.final ? '完赛' : g.time)}</Text>
       <Ionicons name="chevron-forward" size={15} color={COLORS.textSecondary} />
     </TouchableOpacity>
   );

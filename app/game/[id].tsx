@@ -286,7 +286,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
   const scoreLabel = game.gameStatus === 1 ? game.gameEtFormatted?.time || '待定'
     : game.gameStatus === 6 ? '延期' : `${awayTeam.score ?? '–'} – ${homeTeam.score ?? '–'}`;
   const gameStatusLabel =
-    game.gameStatus === 3 ? (periods.length > 4 ? '加时完场' : '完场') :
+    game.gameStatus === 3 ? (periods.length > 4 ? '加时完赛' : '完赛') :
     game.gameStatus === 2 ? '' :
     game.gameStatus === 6 ? '' :
     game.gameStatus === 1 ? '未开赛' :
