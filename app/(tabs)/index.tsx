@@ -127,7 +127,7 @@ export default function HomeScreen() {
 
   return (
     <View style={s.screen}>
-      <ScreenHeader title="唰数据" insetsTop={insets.top} rightElement={
+      <ScreenHeader insetsTop={insets.top} rightElement={
         <View style={s.row}>
         <TouchableOpacity accessibilityLabel="NBA 新闻" style={s.news} onPress={() => router.push('/news')}>
           <Ionicons name="newspaper-outline" size={21} color={COLORS.textMain} />

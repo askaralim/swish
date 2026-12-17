@@ -62,7 +62,8 @@ export function PlayerPerformanceCard({ cardWidth, player, gameStatusLabel, onPo
   const premium = gis != null && gis >= 50;
   const signed = Number(stats.plusMinus);
   const paint = signed > 0 ? COLORS.win : signed < 0 ? COLORS.loss : COLORS.textMain;
-  const hasBoards = stats.offensiveRebounds != null && stats.defensiveRebounds != null;
+  const plusMinus = signed > 0 ? '+' + signed : stats.plusMinus;
+  const smallCard = cardWidth < 330;
   return <View style={[s.card, { width: cardWidth }]}>
     <LinearGradient colors={premium ? ['#35291B', '#18181A'] : ['#14293D', '#16171B']}
       start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }} style={s.hero}>
@@ -70,7 +71,7 @@ export function PlayerPerformanceCard({ cardWidth, player, gameStatusLabel, onPo
         <View style={s.identity}>
           <View style={s.badge}>
             <Image source={getTeamImage(player.teamAbbreviation)} style={s.logo} />
-            <Text style={s.team}>{[player.teamNameZhCN, player.position, stats.minutes && stats.minutes + ' 分钟'].filter(Boolean).join(' · ')}</Text>
+            <Text style={s.team}>{[player.teamNameZhCN, player.position].filter(Boolean).join(' · ')}</Text>
           </View>
           <Text adjustsFontSizeToFit numberOfLines={2} style={s.name}>{player.name}</Text>
         </View>
@@ -90,28 +91,29 @@ export function PlayerPerformanceCard({ cardWidth, player, gameStatusLabel, onPo
     </LinearGradient>
     <View style={s.body}>
       <View style={s.primary}>
-        {[stats.points, stats.rebounds, stats.assists].map((value, i) =>
+        {[stats.minutes, stats.points, stats.rebounds, stats.assists, plusMinus].map((value, i) =>
           <View style={s.item} key={i}>
-            <Text style={s.number}>{value ?? '—'}</Text>
-            <Text style={s.small}>{['得分','篮板','助攻'][i]}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit
+              style={[s.number, smallCard && s.compactNumber, i === 4 && { color: paint }]}>{value ?? '—'}</Text>
+            <Text style={s.small}>{['时间','得分','篮板','助攻','+/-'][i]}</Text>
           </View>)}
       </View>
       <View style={s.secondary}>
-        {[stats.steals, stats.blocks, stats.turnovers, stats.fouls, signed > 0 ? '+' + signed : stats.plusMinus].map((value,i) =>
+        {[stats.steals, stats.blocks, stats.offensiveRebounds, stats.defensiveRebounds, stats.turnovers, stats.fouls].map((value,i) =>
           <View style={s.item} key={i}>
-            <Text style={[s.value, i === 4 && { color: paint }]}>{value ?? '—'}</Text>
-            <Text style={s.small}>{['抢断','盖帽','失误','犯规','正负值'][i]}</Text>
+            <Text style={s.value}>{value ?? '—'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[s.small, s.statLabel, smallCard && s.compactLabel]}>
+              {['抢断','盖帽','前场篮板','后场篮板','失误','犯规'][i]}
+            </Text>
           </View>)}
       </View>
       <Shooting title="投篮" line={stats.fieldGoals} />
       <Shooting title="三分" line={stats.threePointers} />
       <Shooting title="罚球" line={stats.freeThrows} />
-      {hasBoards && <Text style={s.boards}>前场篮板  {stats.offensiveRebounds}　　 后场篮板  {stats.defensiveRebounds}</Text>}
       <View style={s.footer}>
-        <Image source={require('../../assets/brand/swish.png')} style={s.brandLogo} />
-        <View style={s.identity}>
-          <Text style={s.brand}>唰数据　Swish Insight</Text>
-          <Text style={s.small}>swishinsight.com</Text>
+        <View style={s.brandBlock}>
+          <Image source={require('../../assets/brand/swish.png')} style={s.brandLogo} />
+          <Text style={s.brand}>唰数据</Text>
         </View>
         <View style={s.qr}><QRCode value={getQrDownloadUrl()} size={46} color={COLORS.bg} backgroundColor={COLORS.textMain} /></View>
       </View>
@@ -140,16 +142,19 @@ const s = StyleSheet.create({
   primary: { flexDirection: 'row', paddingVertical: 16 },
   item: { flex: 1, alignItems: 'center', gap: 4 },
   secondary: { flexDirection: 'row', borderColor: COLORS.divider, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 15, marginBottom: 11 },
-  number: { fontSize: 36, fontWeight: '800', color: COLORS.textMain, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  number: { width: '100%', textAlign: 'center', fontSize: 29, fontWeight: '800', color: COLORS.textMain, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  compactNumber: { fontSize: 24 },
+  statLabel: { width: '100%', textAlign: 'center' },
+  compactLabel: { fontSize: 10 },
   value: { fontSize: 20, fontWeight: '700', color: COLORS.textMain },
   shooting: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 32 },
   split: { color: COLORS.textMain, fontSize: 15, fontWeight: '700', width: 65, fontVariant: ['tabular-nums'] },
   track: { flex: 1, height: 4, backgroundColor: COLORS.divider, borderRadius: 2 },
   fill: { backgroundColor: COLORS.accent, height: 4, borderRadius: 2 },
   percent: { textAlign: 'right', width: 58, fontSize: 13, fontVariant: ['tabular-nums'], color: COLORS.textMain, fontWeight: '600' },
-  boards: { marginTop: 9, fontSize: 12, color: COLORS.muted, textAlign: 'center' },
-  footer: { marginTop: 16, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, flexDirection: 'row', alignItems: 'center' },
-  brandLogo: { width: 36, height: 36, borderRadius: 8, marginRight: 10 },
-  brand: { fontWeight: '800', color: COLORS.textMain, fontSize: 14 },
+  footer: { marginTop: 16, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.divider, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandBlock: { alignItems: 'center', gap: 3 },
+  brandLogo: { width: 39, height: 39, borderRadius: 9 },
+  brand: { fontWeight: '700', color: COLORS.textMain, fontSize: 12, letterSpacing: 1 },
   qr: { borderRadius: 6, backgroundColor: COLORS.textMain, padding: 5 },
 });

@@ -3,7 +3,7 @@ import { View, Text, Image, StyleSheet } from 'react-native';
 import { COLORS } from '../constants/theme';
 
 interface ScreenHeaderProps {
-  title: string;
+  title?: string;
   subtitle?: string;
   insetsTop: number;
   rightElement?: React.ReactNode;
@@ -17,8 +17,9 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 }) => (
   <View style={[styles.header, { paddingTop: insetsTop + 6 }]}>
     <View style={styles.titleBlock}>
-      <Image source={require('../../assets/brand/swish.png')} style={styles.logo} />
-      <Text style={styles.title}>{title}</Text>
+      <Image source={require('../../assets/brand/swish.png')} accessibilityLabel={title ? undefined : '唰数据'}
+        style={title ? styles.logo : styles.homeLogo} />
+      {title && <Text style={styles.title}>{title}</Text>}
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
     {rightElement ? <View style={styles.right}>{rightElement}</View> : null}
@@ -43,6 +44,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  homeLogo: { width: 40, height: 40, borderRadius: 9 },
   logo: {
     width: 28,
     height: 28,
