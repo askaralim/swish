@@ -607,7 +607,7 @@ function GameDetailContent({ id, from }: { id: string; from?: string }) {
       {isFinished && (isLoadingSummary || !!recap) && (
         <View style={styles.recap}>
           <View style={styles.recapHeading}>
-            <Text style={[styles.sectionHeader, { flexShrink: 1, marginRight: 12 }]}>{summaryData?.title?.trim() || (summaryData?.source === 'ai' ? 'AI 战报' : '赛后回顾')}</Text>
+            <Text style={[styles.sectionHeader, { flexShrink: 1, marginRight: 12 }]}>{summaryData?.title?.trim() || (summaryData?.source === 'ai' ? '比赛总结' : '赛后回顾')}</Text>
             {collapsible && <TouchableOpacity hitSlop={10} accessibilityRole="button"
               accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
               <Text style={styles.more}>{expanded ? '收起' : '展开'}</Text>
