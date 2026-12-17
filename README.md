@@ -58,6 +58,26 @@ The default in `src/services/api.ts` and the EAS profiles in `eas.json` use `htt
 npx expo start -- --clear
 ```
 
+## OTA updates
+
+Swish uses [EAS Update](https://docs.expo.dev/eas-update/getting-started/) with the `appVersion` runtime policy. Builds check at launch without waiting for a download. A downloaded update takes effect on the next cold start. The app can launch offline from the embedded bundle or the last usable update.
+
+The first OTA-capable version needs a new native build. Use a clean checkout of `main` and `npm ci`. EAS generates native projects from `app.config.js`. Do not use older local iOS or Android projects to verify updates. For native dependency, SDK or native configuration changes, bump `expo.version` and the package version, then rebuild. Incrementing the build number alone does not change the runtime.
+
+For a JavaScript or asset change, check `eas project:info` for `@askar.alim/swish`, match the installed app version and use the corresponding environment. The iOS preview command is
+
+```bash
+eas update --platform ios --channel preview --environment preview --message "Describe the tested change"
+```
+
+On a matching preview build, launch online, allow time to download, then quit and reopen. Verify the change and an offline launch. After release approval, publish from the same commit to the production environment.
+
+```bash
+eas update --platform ios --channel production --environment production --message "Describe the tested change"
+```
+
+Use the release build or TestFlight for final verification. Expo Go does not test the production channel. The EAS environment supplies update variables independently of `eas.json` build variables. Keep the Swish ECS API endpoint consistent. Record the update group ID. To recover, republish a known-good group for the same platform, channel and runtime using `eas update:republish`.
+
 ## Project Structure
 
 ```

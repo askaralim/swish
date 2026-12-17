@@ -1,8 +1,16 @@
+const projectId = 'b3670700-fd36-4a2f-8156-659bba5077ae'
+
 export default {
   expo: {
     name: '唰数据',
     slug: 'swish',
     version: '1.1.2',
+    runtimeVersion: { policy: 'appVersion' },
+    updates: {
+      url: `https://u.expo.dev/${projectId}`,
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 0,
+    },
     orientation: 'portrait',
     icon: './assets/brand/swish.png',
     scheme: 'swish',
@@ -60,7 +68,7 @@ export default {
     extra: {
       router: {},
       eas: {
-        projectId: 'b3670700-fd36-4a2f-8156-659bba5077ae',
+        projectId,
       },
       posthogProjectToken: process.env.POSTHOG_PROJECT_TOKEN,
       posthogHost: process.env.POSTHOG_HOST,
